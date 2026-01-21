@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aula 38: Desvendando Palavras Parecidas e Falsos Amigos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* --- RESET E BASE --- */
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+            color: #333;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px 15px;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* --- TIPOGRAFIA --- */
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #3498db;
+            line-height: 1.3;
+        }
+        
+        h2, h3, h4 { color: #2c3e50; margin-top: 25px; }
+        h3 { color: #34495e; font-size: 1.25rem; border-left: 4px solid #3498db; padding-left: 10px; }
+        h4 { color: #c0392b; font-size: 1.1rem; margin-bottom: 10px; }
+        
+        p, li { font-size: 1rem; margin-bottom: 10px; }
+        
+        .emoji-large { font-size: 1.5rem; }
+        .emoji-small { font-size: 1.2rem; }
+
+        /* --- DESTAQUES E CAIXAS --- */
+        .theme-intro, .nota-gramatical, .nota-dica, .secao-exercicios, .extra-task {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 5px solid transparent;
+        }
+
+        .theme-intro { background-color: #eaf2f8; border-left-color: #3498db; }
+        .nota-gramatical { background-color: #ecf0f1; border-left-color: #f39c12; }
+        .nota-dica { background-color: #e8f6f3; border-left-color: #16a085; }
+        .extra-task { background-color: #f5eef8; border-left-color: #9b59b6; }
+        .secao-exercicios { background-color: #fff8e1; border-left-color: #f39c12; }
+
+        .example-word { color: #2980b9; font-weight: 700; }
+        
+        /* --- ESTILOS DE IPA E PRONÚNCIA --- */
+        code, .ipa-symbol {
+            font-family: 'Roboto Mono', monospace;
+            background-color: #f1f1f1;
+            padding: 2px 4px;
+            border-radius: 4px;
+            color: #e74c3c;
+            font-size: 0.9em;
+        }
+        
+        .character-portuguese-phonetics {
+            display: block;
+            color: #27ae60;
+            font-style: italic;
+            font-size: 0.85em;
+            margin-top: 2px;
+        }
+
+        /* --- BOTÃO DE NAVEGAÇÃO --- */
+        .nav-btn {
+            display: block;
+            width: 100%;
+            background-color: #34495e;
+            color: white;
+            text-align: center;
+            padding: 12px;
+            margin: 10px 0;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .nav-btn:hover { background-color: #2c3e50; }
+
+        /* --- TABELAS OTIMIZADAS PARA MOBILE --- */
+        .table-responsive-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 100%; 
+        }
+
+        th {
+            background-color: #34495e;
+            color: white;
+            padding: 10px;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) { background-color: #f9f9f9; }
+
+        .details-cell {
+            font-size: 0.9rem;
+            color: #555;
+        }
+        .details-label {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 0.85rem;
+        }
+        .details-translation {
+            display: block;
+            margin-top: 4px;
+            padding-top: 4px;
+            border-top: 1px dashed #ddd;
+            color: #444;
+            font-weight: 500;
+        }
+        .false-friend-alert {
+            color: #c0392b;
+            font-size: 0.85rem;
+            font-style: italic;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        /* --- BOTÃO DE ÁUDIO GERAL --- */
+        .audio-btn-inline {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            vertical-align: middle;
+            margin-left: 5px;
+            padding: 0 5px;
+        }
+        
+        /* --- VOCABULÁRIO: GRID DE CARDS (Mobile First) --- */
+        .vocab-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        @media (min-width: 600px) {
+            .vocab-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .vocab-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            transition: transform 0.2s;
+        }
+        
+        .vocab-item:active { transform: scale(0.98); background-color: #fdfdfd; }
+
+        .vocab-text {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .vocab-en {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .vocab-ipa {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.85rem;
+            color: #e67e22;
+        }
+
+        .vocab-pt {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        .audio-btn-round {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-left: 10px;
+            box-shadow: 0 2px 5px rgba(52, 152, 219, 0.3);
+        }
+        
+        .audio-btn-round:active { background-color: #2980b9; }
+
+        /* --- GABARITO E EXERCÍCIOS --- */
+        .fill-in-blank {
+            display: inline-block;
+            min-width: 60px;
+            border-bottom: 2px solid #3498db;
+            text-align: center;
+            color: #3498db;
+            font-weight: bold;
+            padding: 0 5px;
+        }
+
+        details.gabarito {
+            margin-top: 20px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        
+        details.gabarito summary {
+            font-weight: bold;
+            cursor: pointer;
+            color: #2c3e50;
+            padding: 10px;
+            list-style: none;
+        }
+        
+        details.gabarito summary::after { content: " 👇"; }
+        details.gabarito[open] summary::after { content: " 👆"; }
+
+        .gabarito-content {
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            color: #555;
+        }
+
+        .quiz-options {
+            list-style-type: lower-alpha;
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Botão Navegação Topo -->
+        <a href="https://espaco-liberdade.github.io/inglesipa/" class="nav-btn">⬅ Voltar ao Menu</a>
+
+        <h1>Aula 38: Desvendando Palavras Parecidas e Falsos Amigos <span class="emoji-large">🤔⚠️</span><br><span style="font-size: 0.8em; font-weight: normal;">(Unveiling Similar Words and False Friends)</span></h1>
+
+        <div class="theme-intro">
+            <p>Bem-vindo(a) à Aula 38! <span class="emoji-small">✨</span></p>
+            <p>Nesta aula, vamos abordar um desafio comum para estudantes de inglês: palavras que parecem com o português mas têm significados diferentes (<strong>Falsos Cognatos</strong>), e outras palavras que podem causar confusão por terem grafia ou pronúncia similar. Nosso tema será <strong>Evitando erros comuns de vocabulário para uma comunicação mais precisa</strong>. Prepare-se para desvendar esses mistérios da língua inglesa! <span class="emoji-small">🔍🗣️👂</span></p>
+        </div>
+
+        <h2>38. Palavras que Enganam: Falsos Cognatos e Mais</h2>
+
+        <section id="confusing-words-intro">
+            <h3>38.1 Tipos de Palavras Confusas</h3>
+            <ul>
+                <li><strong>Falsos Cognatos (False Friends):</strong> Palavras que se parecem com o português mas têm significados diferentes (ex: <span class="example-word">actually</span> vs. atualmente).</li>
+                <li><strong>Homófonos (Homophones):</strong> Palavras com a mesma pronúncia, mas grafia e significado diferentes (ex: <span class="example-word">to</span>, <span class="example-word">too</span>, <span class="example-word">two</span>).</li>
+                <li><strong>Homógrafos (Homographs):</strong> Palavras com a mesma grafia, mas pronúncia e significado diferentes (ex: <span class="example-word">read</span> /riːd/ vs. <span class="example-word">read</span> /red/).</li>
+            </ul>
+        </section>
+
+        <section id="confusing-words-table">
+            <h3>38.2 Tabela de Palavras Confusas de Nível Intermediário</h3>
+            <p>Aqui está uma lista expandida para ajudar a evitar erros comuns. <em>(Toque no ícone de áudio para ouvir a palavra e a frase de exemplo)</em></p>
+            
+            <div class="table-responsive-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 35%;">Palavra em Inglês</th>
+                            <th>Significado Real & Exemplo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Falsos Cognatos -->
+                        <tr>
+                            <td><span class="example-word">Actually</span> <button class="audio-btn-inline" onclick="playAudio('Actually, I\'m a doctor, not a teacher.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Atualmente</span>
+                                <span class="details-label">Real:</span> Na verdade, realmente<br>
+                                <span class="details-translation">Ex: Actually, I'm a doctor... (Na verdade, sou médico...)</span>
+                                <span class="ipa-symbol">/ˈæktʃuəli/</span> (ék-tchu-ã-li)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Pretend</span> <button class="audio-btn-inline" onclick="playAudio('He pretended to be sick to avoid the meeting.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Pretender</span>
+                                <span class="details-label">Real:</span> Fingir<br>
+                                <span class="details-translation">Ex: He pretended to be sick... (Ele fingiu estar doente...)</span>
+                                <span class="ipa-symbol">/prɪˈtend/</span> (pri-ténd)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Library</span> <button class="audio-btn-inline" onclick="playAudio('I need to return these books to the library.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Livraria</span>
+                                <span class="details-label">Real:</span> Biblioteca<br>
+                                <span class="details-translation">Ex: ...return books to the library. (...devolver livros à biblioteca.)</span>
+                                <span class="ipa-symbol">/ˈlaɪbreri/</span> (lái-bre-ri)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Eventually</span> <button class="audio-btn-inline" onclick="playAudio('If you work hard, you will eventually succeed.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Eventualmente (talvez)</span>
+                                <span class="details-label">Real:</span> Finalmente, com o tempo<br>
+                                <span class="details-translation">Ex: ...you will eventually succeed. (...você finalmente terá sucesso.)</span>
+                                <span class="ipa-symbol">/ɪˈventʃuəli/</span> (i-vén-tchua-li)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Sensible</span> <button class="audio-btn-inline" onclick="playAudio('That was a very sensible decision.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Sensível</span>
+                                <span class="details-label">Real:</span> Sensato, razoável<br>
+                                <span class="details-translation">Ex: ...sensible decision. (...decisão sensata.)</span>
+                                <span class="ipa-symbol">/ˈsensəbl/</span> (sén-sã-bõl)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Support</span> <button class="audio-btn-inline" onclick="playAudio('I will always support my friends.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Suportar (aguentar)</span>
+                                <span class="details-label">Real:</span> Apoiar, dar apoio<br>
+                                <span class="details-translation">Ex: I will always support... (Eu sempre apoiarei...)</span>
+                                <span class="ipa-symbol">/səˈpɔːrt/</span> (sã-pórt)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Parents</span> <button class="audio-btn-inline" onclick="playAudio('My parents live in another city.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Parentes</span>
+                                <span class="details-label">Real:</span> Pais (pai e mãe)<br>
+                                <span class="details-translation">Ex: My parents live... (Meus pais moram...)</span>
+                                <span class="ipa-symbol">/ˈperənts/</span> (pé-rãnts)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Realize</span> <button class="audio-btn-inline" onclick="playAudio('I didn\'t realize you were here.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Realizar (fazer)</span>
+                                <span class="details-label">Real:</span> Perceber, dar-se conta<br>
+                                <span class="details-translation">Ex: I didn't realize... (Eu não percebi...)</span>
+                                <span class="ipa-symbol">/ˈriːəlaɪz/</span> (ríi-ã-laiz)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">College</span> <button class="audio-btn-inline" onclick="playAudio('She is studying engineering in college.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Colégio (escola)</span>
+                                <span class="details-label">Real:</span> Faculdade, universidade<br>
+                                <span class="details-translation">Ex: ...studying in college. (...estudando na faculdade.)</span>
+                                <span class="ipa-symbol">/ˈkɑːlɪdʒ/</span> (có-lêdj)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Assume</span> <button class="audio-btn-inline" onclick="playAudio('I assume you\'ve already finished the report.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Assumir (cargo)</span>
+                                <span class="details-label">Real:</span> Presumir, supor<br>
+                                <span class="details-translation">Ex: I assume you've... (Eu presumo que você tenha...)</span>
+                                <span class="ipa-symbol">/əˈsuːm/</span> (ã-súum)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Attend</span> <button class="audio-btn-inline" onclick="playAudio('Are you going to attend the conference?')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Atender (telefone)</span>
+                                <span class="details-label">Real:</span> Comparecer, frequentar<br>
+                                <span class="details-translation">Ex: ...attend the conference? (...comparecer à conferência?)</span>
+                                <span class="ipa-symbol">/əˈtend/</span> (ã-ténd)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Costume</span> <button class="audio-btn-inline" onclick="playAudio('He wore a pirate costume for the party.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="false-friend-alert">⚠️ Não é: Costume (hábito)</span>
+                                <span class="details-label">Real:</span> Fantasia (roupa)<br>
+                                <span class="details-translation">Ex: ...pirate costume... (...fantasia de pirata...)</span>
+                                <span class="ipa-symbol">/ˈkɑːstuːm/</span> (cós-túum)
+                            </td>
+                        </tr>
+                        <!-- Homófonos -->
+                        <tr>
+                            <td><span class="example-word">Their / There / They're</span> <button class="audio-btn-inline" onclick="playAudio('They\'re over there with their friends.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Deles / Lá / Eles são<br>
+                                <span class="details-translation">Ex: They're over there with their friends.</span>
+                                <span class="ipa-symbol">/ðer/</span> (dhér)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">To / Too / Two</span> <button class="audio-btn-inline" onclick="playAudio('It\'s too late to go to two parties.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Para / Também (demais) / Dois<br>
+                                <span class="details-translation">Ex: It's too late to go to two parties.</span>
+                                <span class="ipa-symbol">/tuː/</span> (túu)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Wear / Where</span> <button class="audio-btn-inline" onclick="playAudio('Where did you buy the shirt you wear?')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Vestir / Onde<br>
+                                <span class="details-translation">Ex: Where did you buy the shirt you wear?</span>
+                                <span class="ipa-symbol">/wer/</span> (uér)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Know / No</span> <button class="audio-btn-inline" onclick="playAudio('I have no idea, I don\'t know the answer.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Saber / Não<br>
+                                <span class="details-translation">Ex: I have no idea, I don't know the answer.</span>
+                                <span class="ipa-symbol">/noʊ/</span> (nôu)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Hear / Here</span> <button class="audio-btn-inline" onclick="playAudio('Can you hear the music from here?')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Ouvir / Aqui<br>
+                                <span class="details-translation">Ex: Can you hear the music from here?</span>
+                                <span class="ipa-symbol">/hɪr/</span> (ríir)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Write / Right</span> <button class="audio-btn-inline" onclick="playAudio('Turn right and write down the address.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Escrever / Certo (direita)<br>
+                                <span class="details-translation">Ex: Turn right and write down the address.</span>
+                                <span class="ipa-symbol">/raɪt/</span> (ráit)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Sun / Son</span> <button class="audio-btn-inline" onclick="playAudio('My son likes to play under the sun.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Sol / Filho<br>
+                                <span class="details-translation">Ex: My son likes to play under the sun.</span>
+                                <span class="ipa-symbol">/sʌn/</span> (sân)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">For / Four</span> <button class="audio-btn-inline" onclick="playAudio('This gift is for my four friends.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Para / Quatro<br>
+                                <span class="details-translation">Ex: This gift is for my four friends.</span>
+                                <span class="ipa-symbol">/fɔːr/</span> (fór)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Peace / Piece</span> <button class="audio-btn-inline" onclick="playAudio('I want a piece of cake and some peace.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Paz / Pedaço<br>
+                                <span class="details-translation">Ex: I want a piece of cake and some peace.</span>
+                                <span class="ipa-symbol">/piːs/</span> (píis)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Allowed / Aloud</span> <button class="audio-btn-inline" onclick="playAudio('You are not allowed to read aloud in the library.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Permitido / Em voz alta<br>
+                                <span class="details-translation">Ex: You are not allowed to read aloud.</span>
+                                <span class="ipa-symbol">/əˈlaʊd/</span> (ã-láud)
+                            </td>
+                        </tr>
+                        <!-- Homógrafos e Homônimos -->
+                        <tr>
+                            <td><span class="example-word">Lead</span> <button class="audio-btn-inline" onclick="playAudio('She will lead the team. The pipe is made of lead.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Verbo:</span> Liderar /liːd/<br>
+                                <span class="details-label">Subst:</span> Chumbo /led/<br>
+                                <span class="ipa-symbol">/liːd/ vs /led/</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Read</span> <button class="audio-btn-inline" onclick="playAudio('I read every day. Yesterday, I read a whole book.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Presente:</span> Ler /riːd/<br>
+                                <span class="details-label">Passado:</span> Leu /red/<br>
+                                <span class="ipa-symbol">/riːd/ vs /red/</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Wind</span> <button class="audio-btn-inline" onclick="playAudio('The wind is strong. You need to wind the clock.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Subst:</span> Vento /wɪnd/<br>
+                                <span class="details-label">Verbo:</span> Dar corda /waɪnd/<br>
+                                <span class="ipa-symbol">/wɪnd/ vs /waɪnd/</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Live</span> <button class="audio-btn-inline" onclick="playAudio('I live in Brazil. It\'s a live concert.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Verbo:</span> Morar /lɪv/<br>
+                                <span class="details-label">Adj:</span> Ao vivo /laɪv/<br>
+                                <span class="ipa-symbol">/lɪv/ vs /laɪv/</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Close</span> <button class="audio-btn-inline" onclick="playAudio('Please close the door. My house is close to here.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Verbo:</span> Fechar /kloʊz/<br>
+                                <span class="details-label">Adj:</span> Perto /kloʊs/<br>
+                                <span class="ipa-symbol">/kloʊz/ vs /kloʊs/</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Tear</span> <button class="audio-btn-inline" onclick="playAudio('A single tear fell. Don\'t tear the page.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Subst:</span> Lágrima /tɪr/<br>
+                                <span class="details-label">Verbo:</span> Rasgar /ter/<br>
+                                <span class="ipa-symbol">/tɪr/ vs /ter/</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Bow</span> <button class="audio-btn-inline" onclick="playAudio('The actors bow to the audience. She wore a bow in her hair.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Verbo:</span> Curvar-se /baʊ/<br>
+                                <span class="details-label">Subst:</span> Laço /boʊ/<br>
+                                <span class="ipa-symbol">/baʊ/ vs /boʊ/</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Bank</span> <button class="audio-btn-inline" onclick="playAudio('I went to the bank by the river bank.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Banco (financeiro) / Margem (rio)<br>
+                                <span class="ipa-symbol">/bæŋk/</span> (bénk)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Match</span> <button class="audio-btn-inline" onclick="playAudio('I lit a match to see the end of the match.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Partida (esporte) / Fósforo<br>
+                                <span class="ipa-symbol">/mætʃ/</span> (métch)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Right</span> <button class="audio-btn-inline" onclick="playAudio('Turn right, that\'s the right way.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Certo (correto) / Direita<br>
+                                <span class="ipa-symbol">/raɪt/</span> (ráit)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="example-word">Watch</span> <button class="audio-btn-inline" onclick="playAudio('I like to watch movies on my new watch.')">🔊</button></td>
+                            <td class="details-cell">
+                                <span class="details-label">Diferença:</span> Assistir / Relógio de pulso<br>
+                                <span class="ipa-symbol">/wɑːtʃ/</span> (uótch)
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="vocabulario">
+            <h3>Vocabulário da Aula: Precisão na Comunicação 📚</h3>
+            <p>Palavras de nível intermediário para evitar mal-entendidos.</p>
+            <div class="vocab-grid">
+                <!-- Row 1 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Meaning</span><span class="vocab-ipa">/ˈmiːnɪŋ/</span><span class="vocab-pt">SIGNIFICADO</span></div><button class="audio-btn-round" onclick="playAudio('Meaning')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Pronunciation</span><span class="vocab-ipa">/prəˌnʌnsiˈeɪʃn/</span><span class="vocab-pt">PRONÚNCIA</span></div><button class="audio-btn-round" onclick="playAudio('Pronunciation')">🔊</button></div>
+                <!-- Row 2 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Spelling</span><span class="vocab-ipa">/ˈspelɪŋ/</span><span class="vocab-pt">GRAFIA</span></div><button class="audio-btn-round" onclick="playAudio('Spelling')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Context</span><span class="vocab-ipa">/ˈkɑːntekst/</span><span class="vocab-pt">CONTEXTO</span></div><button class="audio-btn-round" onclick="playAudio('Context')">🔊</button></div>
+                <!-- Row 3 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Confusing</span><span class="vocab-ipa">/kənˈfjuːzɪŋ/</span><span class="vocab-pt">CONFUSO</span></div><button class="audio-btn-round" onclick="playAudio('Confusing')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Precise / Accurate</span><span class="vocab-ipa">/prɪˈsaɪs/ /ˈækjərət/</span><span class="vocab-pt">PRECISO / EXATO</span></div><button class="audio-btn-round" onclick="playAudio('Precise. Accurate')">🔊</button></div>
+                <!-- Row 4 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Misunderstanding</span><span class="vocab-ipa">/ˌmɪsʌndərˈstændɪŋ/</span><span class="vocab-pt">MAL-ENTENDIDO</span></div><button class="audio-btn-round" onclick="playAudio('Misunderstanding')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Clarification</span><span class="vocab-ipa">/ˌklærəfɪˈkeɪʃn/</span><span class="vocab-pt">CLARIFICAÇÃO</span></div><button class="audio-btn-round" onclick="playAudio('Clarification')">🔊</button></div>
+                <!-- Row 5 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Intention / Purpose</span><span class="vocab-ipa">/ɪnˈtenʃn/ /ˈpɜːrpəs/</span><span class="vocab-pt">INTENÇÃO</span></div><button class="audio-btn-round" onclick="playAudio('Intention. Purpose')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Support</span><span class="vocab-ipa">/səˈpɔːrt/</span><span class="vocab-pt">APOIO</span></div><button class="audio-btn-round" onclick="playAudio('Support')">🔊</button></div>
+                <!-- Row 6 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Sensible / Reasonable</span><span class="vocab-ipa">/ˈsensəbl/ /ˈriːznəbl/</span><span class="vocab-pt">SENSATO</span></div><button class="audio-btn-round" onclick="playAudio('Sensible. Reasonable')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Sensitive</span><span class="vocab-ipa">/ˈsensətɪv/</span><span class="vocab-pt">SENSÍVEL</span></div><button class="audio-btn-round" onclick="playAudio('Sensitive')">🔊</button></div>
+                <!-- Row 7 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Relatives</span><span class="vocab-ipa">/ˈrelətɪvz/</span><span class="vocab-pt">PARENTES</span></div><button class="audio-btn-round" onclick="playAudio('Relatives')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">To achieve / To fulfill</span><span class="vocab-ipa">/tu əˈtʃiːv/ /tu fʊlˈfɪl/</span><span class="vocab-pt">REALIZAR (SONHO)</span></div><button class="audio-btn-round" onclick="playAudio('To achieve. To fulfill')">🔊</button></div>
+                <!-- Row 8 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Currently / Nowadays</span><span class="vocab-ipa">/ˈkɜːrəntli/ /ˈnaʊədeɪz/</span><span class="vocab-pt">ATUALMENTE</span></div><button class="audio-btn-round" onclick="playAudio('Currently. Nowadays')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Actually / In fact</span><span class="vocab-ipa">/ˈæktʃuəli/ /ɪn fækt/</span><span class="vocab-pt">NA VERDADE</span></div><button class="audio-btn-round" onclick="playAudio('Actually. In fact')">🔊</button></div>
+                <!-- Row 9 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Success</span><span class="vocab-ipa">/səkˈses/</span><span class="vocab-pt">SUCESSO</span></div><button class="audio-btn-round" onclick="playAudio('Success')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Exit</span><span class="vocab-ipa">/ˈeksɪt/</span><span class="vocab-pt">SAÍDA</span></div><button class="audio-btn-round" onclick="playAudio('Exit')">🔊</button></div>
+                <!-- Row 10 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Prejudice / Bias</span><span class="vocab-ipa">/ˈpredʒədɪs/ /ˈbaɪəs/</span><span class="vocab-pt">PRECONCEITO</span></div><button class="audio-btn-round" onclick="playAudio('Prejudice. Bias')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Damage / Harm</span><span class="vocab-ipa">/ˈdæmɪdʒ/ /hɑːrm/</span><span class="vocab-pt">PREJUÍZO (DANO)</span></div><button class="audio-btn-round" onclick="playAudio('Damage. Harm')">🔊</button></div>
+                <!-- Row 11 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Pull</span><span class="vocab-ipa">/pʊl/</span><span class="vocab-pt">PUXAR</span></div><button class="audio-btn-round" onclick="playAudio('Pull')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Push</span><span class="vocab-ipa">/pʊʃ/</span><span class="vocab-pt">EMPURRAR</span></div><button class="audio-btn-round" onclick="playAudio('Push')">🔊</button></div>
+                <!-- Row 12 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Subtitles</span><span class="vocab-ipa">/ˈsʌbtaɪtlz/</span><span class="vocab-pt">LEGENDA</span></div><button class="audio-btn-round" onclick="playAudio('Subtitles')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Legend</span><span class="vocab-ipa">/ˈledʒənd/</span><span class="vocab-pt">LENDA</span></div><button class="audio-btn-round" onclick="playAudio('Legend')">🔊</button></div>
+                <!-- Row 13 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Politics</span><span class="vocab-ipa">/ˈpɑːlətɪks/</span><span class="vocab-pt">POLÍTICA (GOVERNO)</span></div><button class="audio-btn-round" onclick="playAudio('Politics')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Policy</span><span class="vocab-ipa">/ˈpɑːləsi/</span><span class="vocab-pt">POLÍTICA (REGRA)</span></div><button class="audio-btn-round" onclick="playAudio('Policy')">🔊</button></div>
+                <!-- Row 14 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Comprehensive</span><span class="vocab-ipa">/ˌkɑːmprɪˈhensɪv/</span><span class="vocab-pt">COMPREENSIVO (ABRANGENTE)</span></div><button class="audio-btn-round" onclick="playAudio('Comprehensive')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Understanding</span><span class="vocab-ipa">/ˌʌndərˈstændɪŋ/</span><span class="vocab-pt">COMPREENSIVO (PESSOA)</span></div><button class="audio-btn-round" onclick="playAudio('Understanding')">🔊</button></div>
+                <!-- Row 15 -->
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Last</span><span class="vocab-ipa">/læst/</span><span class="vocab-pt">ÚLTIMO (FINAL)</span></div><button class="audio-btn-round" onclick="playAudio('Last')">🔊</button></div>
+                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Latest</span><span class="vocab-ipa">/ˈleɪtɪst/</span><span class="vocab-pt">MAIS RECENTE</span></div><button class="audio-btn-round" onclick="playAudio('Latest')">🔊</button></div>
+            </div>
+        </section>
+
+        <section id="tarefa-extra" class="extra-task">
+            <h3>Tarefa Extra ✍️</h3>
+            <h4>Translate the Text</h4>
+            <p>Read the text below about a planning meeting where some confusing words cause a misunderstanding. Then, try to translate it into Portuguese.</p>
+            <p>
+                During our meeting, the manager said, "I <span class="example-word">intend</span> to finish this project by Friday." However, my colleague, who is still learning English, thought he said, "I <span class="example-word">pretend</span> to finish." This caused some confusion. <span class="example-word">Actually</span>, the whole situation was quite funny in hindsight.
+                <br><br>
+                Later, she asked me to go to the <span class="example-word">library</span> to get some reference material. I misunderstood and went to the bookstore instead. Of course, they didn't have what I was looking for <span class="example-word">there</span>. I realized my mistake when I saw <span class="example-word">their</span> big sign that said "Bookstore." <span class="example-word">They're</span> always so helpful in that shop, though.
+                <br><br>
+                The manager also mentioned that we should <span class="example-word">support</span> the new team. He meant we should help and encourage them. But another colleague thought he meant we had to "suportar" or tolerate them, which created a bit of a negative feeling. It took some time to clarify the true <span class="example-word">meaning</span>.
+                <br><br>
+                We also discussed the <span class="example-word">agenda</span> for the next meeting. Someone asked if we could add a new topic. The manager said, "I don't object to that." He used the verb "object" (/əbˈdʒekt/), not the noun "object" (/ˈɑːbdʒekt/). It's a <span class="example-word">sensible</span> idea to be careful with these words. Being a <span class="example-word">sensitive</span> listener helps avoid such problems. <span class="example-word">Eventually</span>, we cleared up all the misunderstandings.
+            </p>
+            <hr>
+            <h4>Quiz</h4>
+            <p>What was the first false friend that caused a misunderstanding in the text?</p>
+            <ol class="quiz-options">
+                <li>Library vs. Bookstore</li>
+                <li>Support vs. Tolerate</li>
+                <li>Intend vs. Pretend</li>
+                <li>Agenda vs. Diary</li>
+                <li>Sensible vs. Sensitive</li>
+            </ol>
+            <details class="gabarito">
+                <summary>Ver Resposta do Quiz</summary>
+                <div class="gabarito-content">
+                    Resposta Correta: <strong>c) Intend vs. Pretend</strong>
+                </div>
+            </details>
+        </section>
+
+        <section id="exercicios-finais">
+            <h3>Exercícios Práticos Finais 📝</h3>
+            <div class="secao-exercicios">
+                <h4>Parte 1: Escolha a Palavra Correta</h4>
+                <p>Selecione a palavra correta para completar cada frase.</p>
+                <ol class="exercise-list">
+                    <li>I need to go to the <span class="fill-in-blank"></span> (library / bookstore) to borrow some books.</li>
+                    <li><span class="fill-in-blank"></span> (Their / There / They're) planning to visit us next week.</li>
+                    <li>He <span class="fill-in-blank"></span> (pretended / intended) to be a doctor, but he wasn't.</li>
+                </ol>
+            </div>
+            <details class="gabarito">
+                <summary>Ver Gabarito dos Exercícios</summary>
+                <div class="gabarito-content">
+                    <p><strong>Parte 1:</strong> 1. library, 2. They're, 3. pretended.</p>
+                </div>
+            </details>
+        </section>
+
+        <section id="conclusao">
+            <h3>Conclusão 🥳</h3>
+            <p>Parabéns por concluir a Aula 38! Você desvendou alguns dos mistérios das palavras inglesas que podem ser confusas para falantes de português. Estar ciente dessas armadilhas e praticar o uso correto dessas palavras melhorará muito a precisão da sua comunicação.</p>
+            <p>Continue atento(a) e sempre verifique o significado e a pronúncia de palavras novas ou duvidosas.</p>
+            <p>Na Aula 39: "Prática Intensiva de Tempos Presentes (Nível Intermediário)", vamos revisar e praticar os tempos presentes que aprendemos. Até lá!</p>
+        </section>
+
+        <!-- Botão Navegação Rodapé -->
+        <a href="https://espaco-liberdade.github.io/inglesipa/" class="nav-btn">⬅ Voltar ao Menu</a>
+    </div>
+
+    <!-- SCRIPT DE ÁUDIO OTIMIZADO -->
+    <script>
+        let voices = [];
+        
+        function loadVoices() {
+            voices = window.speechSynthesis.getVoices();
+        }
+
+        loadVoices();
+
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        function playAudio(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US'; // Define idioma base
+                utterance.rate = 0.85; // Velocidade um pouco mais lenta para aprendizado
+
+                if (voices.length === 0) voices = window.speechSynthesis.getVoices();
+
+                // Estratégia de seleção de voz para evitar "sotaque do sistema"
+                // 1. Tenta voz específica "Google US English" (Android) ou "Samantha" (iOS) ou "Premium"
+                // 2. Tenta qualquer voz 'en-US' que não seja localService (geralmente melhores)
+                // 3. Tenta qualquer voz 'en-US'
+                // 4. Tenta qualquer voz que comece com 'en'
+                
+                let targetVoice = voices.find(voice => 
+                    (voice.name.includes('Google') && voice.lang === 'en-US') || 
+                    (voice.name.includes('Premium') && voice.lang === 'en-US') || 
+                    (voice.name.includes('Samantha') && voice.lang === 'en-US')
+                );
+
+                if (!targetVoice) {
+                    targetVoice = voices.find(voice => voice.lang === 'en-US' && !voice.localService);
+                }
+
+                if (!targetVoice) {
+                    targetVoice = voices.find(voice => voice.lang === 'en-US');
+                }
+
+                if (!targetVoice) {
+                    targetVoice = voices.find(voice => voice.lang.startsWith('en'));
+                }
+
+                if (targetVoice) {
+                    utterance.voice = targetVoice;
+                    // Força o idioma da voz encontrada para garantir
+                    utterance.lang = targetVoice.lang; 
+                }
+
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Desculpe, seu navegador não suporta a reprodução de áudio.");
+            }
+        }
+    </script>
+</body>
+</html>
