@@ -3,775 +3,2270 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Aula 38: Desvendando Palavras Parecidas e Falsos Amigos</title>
+    <title>Aula 38: Desvendando Palavras Parecidas e Falsos Amigos | Método IPA</title>
+
+    <!-- Fontes do Google -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+
     <style>
-        /* --- RESET E BASE --- */
-        * { box-sizing: border-box; }
+        /* --- VARIÁVEIS E BASE --- */
+        :root {
+            --navy: #20344b;
+            --blue: #2980b9;
+            --teal: #16a085;
+            --purple: #8e44ad;
+            --amber: #d35400;
+            --red-alert: #c0392b;
+            --gold-bg: #fffbeb;
+            --gold-border: #f59e0b;
+            --ink: #243140;
+            --muted: #64748b;
+            --line: #e2e8f0;
+            --bg: #edf2f7;
+            --paper: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* Travamento real de rolagem durante a escrita/desenho no celular e tablet */
+        html.drawing-locked,
+        body.drawing-locked {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+            touch-action: none !important;
+        }
+
         body {
             font-family: 'Inter', sans-serif;
             line-height: 1.6;
-            margin: 0;
-            padding: 0;
-            background-color: #f0f2f5;
-            color: #333;
+            background-color: var(--bg);
+            color: var(--ink);
             -webkit-font-smoothing: antialiased;
+            padding: 20px 10px 120px 10px;
         }
 
         .container {
-            max-width: 800px;
+            position: relative;
+            max-width: 1060px;
             margin: 0 auto;
-            background: #fff;
-            padding: 20px 15px;
-            min-height: 100vh;
-            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            background: var(--paper);
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 5px 24px rgba(32, 52, 75, 0.09);
+            overflow: visible;
+        }
+
+        /* --- CAMADA VETORIAL DE DESENHO (CANETA / FORMAS / CARIMBOS SOBRE O LIVRO) --- */
+        #drawLayer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 40;
+            pointer-events: none;
+            overflow: visible;
+            border-radius: 14px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #drawLayer.active-pen {
+            pointer-events: auto;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        #drawLayer.active-stamp {
+            pointer-events: auto;
+            touch-action: none;
+            cursor: copy;
+        }
+
+        #drawLayer.active-eraser {
+            pointer-events: auto;
+            touch-action: none;
+            cursor: cell;
+        }
+
+        #drawLayer.hidden-strokes {
+            opacity: 0;
+        }
+
+        .stroke-highlighter {
+            mix-blend-mode: multiply;
         }
 
         /* --- TIPOGRAFIA --- */
         h1 {
-            color: #2c3e50;
+            color: var(--navy);
             text-align: center;
-            font-size: 1.5rem;
-            margin-bottom: 25px;
+            font-size: 1.85rem;
+            margin-bottom: 18px;
             padding-bottom: 15px;
-            border-bottom: 3px solid #3498db;
+            border-bottom: 3px solid var(--blue);
             line-height: 1.3;
         }
-        
-        h2, h3, h4 { color: #2c3e50; margin-top: 25px; }
-        h3 { color: #34495e; font-size: 1.25rem; border-left: 4px solid #3498db; padding-left: 10px; }
-        h4 { color: #c0392b; font-size: 1.1rem; margin-bottom: 10px; }
-        
-        p, li { font-size: 1rem; margin-bottom: 10px; }
-        
-        .emoji-large { font-size: 1.5rem; }
-        .emoji-small { font-size: 1.2rem; }
 
-        /* --- DESTAQUES E CAIXAS --- */
-        .theme-intro, .nota-gramatical, .nota-dica, .secao-exercicios, .extra-task {
-            padding: 15px;
-            margin: 15px 0;
-            border-radius: 8px;
-            border-left: 5px solid transparent;
+        .subtitle {
+            display: block;
+            font-size: 0.98rem;
+            font-weight: 500;
+            color: var(--muted);
+            margin-top: 6px;
         }
 
-        .theme-intro { background-color: #eaf2f8; border-left-color: #3498db; }
-        .nota-gramatical { background-color: #ecf0f1; border-left-color: #f39c12; }
-        .nota-dica { background-color: #e8f6f3; border-left-color: #16a085; }
-        .extra-task { background-color: #f5eef8; border-left-color: #9b59b6; }
-        .secao-exercicios { background-color: #fff8e1; border-left-color: #f39c12; }
+        h2 {
+            color: var(--navy);
+            margin-top: 36px;
+            margin-bottom: 14px;
+            font-size: 1.45rem;
+            border-bottom: 2px solid #ebf5fb;
+            padding-bottom: 8px;
+            page-break-after: avoid;
+        }
 
-        .example-word { color: #2980b9; font-weight: 700; }
-        
-        /* --- ESTILOS DE IPA E PRONÚNCIA --- */
+        h3 {
+            color: #1f618d;
+            font-size: 1.22rem;
+            margin-top: 28px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--blue);
+            padding-left: 12px;
+            page-break-after: avoid;
+        }
+
+        h4 {
+            color: #c0392b;
+            font-size: 1.05rem;
+            margin: 16px 0 10px 0;
+        }
+
+        p, li { font-size: 0.98rem; margin-bottom: 10px; color: #374151; }
+        ul, ol { padding-left: 22px; margin-bottom: 14px; }
+
+        .emoji-large { font-size: 1.35rem; }
+        .emoji-small { font-size: 1.15rem; }
+
+        /* --- BARRAS DE AÇÃO (TOPO, FERRAMENTAS E RODAPÉ) --- */
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            position: relative;
+            z-index: 45;
+        }
+
+        .nav-btn, .pdf-btn {
+            flex: 1;
+            min-width: 220px;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 16px;
+            font-weight: 700;
+            font-size: 0.96rem;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            font-family: 'Inter', sans-serif;
+        }
+        .nav-btn:hover, .pdf-btn:hover { opacity: 0.92; }
+        .nav-btn:active, .pdf-btn:active { transform: scale(0.99); }
+        .nav-btn { background-color: var(--navy); color: #fff; }
+        .pdf-btn { background-color: var(--teal); color: #fff; }
+
+        .notes-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 12px 15px;
+            margin: 16px 0 22px 0;
+            position: relative;
+            z-index: 45;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+        }
+
+        .notes-toolbar-status {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--navy);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-right: auto;
+        }
+
+        .toolbar-btn {
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: var(--navy);
+            border-radius: 7px;
+            padding: 7px 12px;
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.15s;
+        }
+        .toolbar-btn:hover { background: #ebf5fb; border-color: var(--blue); color: var(--blue); }
+        .toolbar-btn.danger:hover { background: #fef2f2; border-color: #ef4444; color: #dc2626; }
+        .toolbar-btn.pen-cta {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            border-color: #1d4ed8;
+        }
+        .toolbar-btn.pen-cta:hover { background: #1e40af; color: #fff; }
+
+        /* --- BALÃO FLUTUANTE INTELIGENTE (ACIONA CANETA + TRAVA TELA / DESTRAVA TELA) --- */
+        .pen-fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 120;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 999px;
+            padding: 13px 20px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.94rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.42);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.15s, background 0.2s, top 0.2s, bottom 0.2s;
+            touch-action: manipulation;
+        }
+        .pen-fab:hover { transform: translateY(-2px); }
+
+        .pen-fab.is-locked-mode {
+            top: 14px;
+            bottom: auto;
+            right: 14px;
+            background: linear-gradient(135deg, #059669, #10b981);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.48);
+            border-color: #a7f3d0;
+            animation: gentlePulse 2.2s infinite;
+        }
+
+        @keyframes gentlePulse {
+            0%, 100% { box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45); }
+            50% { box-shadow: 0 6px 28px rgba(16, 185, 129, 0.78); }
+        }
+
+        /* --- PAINEL FLUTUANTE DE FERRAMENTAS (CANETA, FORMAS E CARIMBOS) --- */
+        .pen-dock {
+            position: fixed;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 110;
+            background: rgba(15, 23, 42, 0.96);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 16px;
+            padding: 10px 12px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+            display: none;
+            flex-direction: column;
+            gap: 7px;
+            width: min(97vw, 860px);
+            backdrop-filter: blur(10px);
+            touch-action: manipulation;
+        }
+        .pen-dock.open { display: flex; }
+
+        .pen-dock-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pen-mode-banner {
+            font-size: 0.78rem;
+            color: #fde68a;
+            text-align: center;
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        .dock-btn {
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.09);
+            color: #f8fafc;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .dock-btn:hover { background: rgba(255,255,255,0.2); }
+        .dock-btn.active {
+            background: #2563eb;
+            border-color: #60a5fa;
+            color: #fff;
+            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.38);
+        }
+        .dock-btn.active-hl {
+            background: #ca8a04;
+            border-color: #fde047;
+            color: #fff;
+        }
+        .dock-btn.active-shape {
+            background: #7c3aed;
+            border-color: #c4b5fd;
+            color: #fff;
+            box-shadow: 0 0 0 2px rgba(196, 181, 253, 0.35);
+        }
+        .dock-btn.active-stamp {
+            background: #0d9488;
+            border-color: #5eead4;
+            color: #fff;
+            box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.35);
+        }
+        .dock-btn.active-er {
+            background: #dc2626;
+            border-color: #fca5a5;
+            color: #fff;
+        }
+        .dock-btn.exit-btn {
+            background: #10b981;
+            border-color: #6ee7b7;
+            color: #052e16;
+        }
+        .dock-btn.exit-btn:hover { background: #34d399; }
+
+        .color-swatch {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.45);
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+        .color-swatch:hover { transform: scale(1.12); }
+        .color-swatch.selected {
+            border: 3px solid #fff;
+            transform: scale(1.18);
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+
+        .size-pill {
+            border: 1px solid rgba(255,255,255,0.22);
+            background: rgba(255,255,255,0.08);
+            color: #e2e8f0;
+            border-radius: 6px;
+            padding: 5px 8px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .size-pill.selected { background: #fff; color: #0f172a; }
+
+        .dock-divider {
+            width: 1px;
+            height: 22px;
+            background: rgba(255,255,255,0.2);
+            margin: 0 2px;
+        }
+
+        /* CONFIRMAÇÃO INLINE (SEM ALERT/CONFIRM) */
+        .inline-confirm {
+            display: none;
+            width: 100%;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-top: 6px;
+            font-size: 0.88rem;
+            color: #991b1b;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .inline-confirm.show { display: flex; }
+        .confirm-yes {
+            background: #dc2626;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.83rem;
+        }
+        .confirm-no {
+            background: #fff;
+            color: #374151;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.83rem;
+        }
+
+        .toast-banner {
+            display: none;
+            background: #e8f8f5;
+            border: 1px solid #a3e4d7;
+            color: #0e6251;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin: 10px 0;
+            text-align: center;
+            position: relative;
+            z-index: 45;
+        }
+        .toast-banner.show { display: block; }
+
+        /* --- CAIXAS DE DESTAQUE --- */
+        .theme-intro, .nota-gramatical, .nota-dica, .secao-exercicios, .extra-task {
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border-left: 5px solid transparent;
+            page-break-inside: avoid;
+        }
+
+        .theme-intro { background-color: #ebf5fb; border-left-color: var(--blue); }
+        .nota-gramatical { background-color: #fef9e7; border-left-color: #f39c12; }
+        .nota-dica { background-color: #e8f8f5; border-left-color: var(--teal); }
+        .extra-task { background-color: #f5eef8; border-left-color: var(--purple); }
+        .secao-exercicios { background-color: #fff8eb; border-left-color: var(--amber); }
+
+        .example-word {
+            color: var(--blue);
+            font-weight: 700;
+            background: #eaf4fc;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        .roles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px;
+            margin: 14px 0 18px 0;
+        }
+
+        .role-card {
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            border-top: 4px solid var(--red-alert);
+            border-radius: 10px;
+            padding: 14px 16px;
+            page-break-inside: avoid;
+        }
+        .role-card.homophone { border-top-color: var(--blue); }
+        .role-card.homograph { border-top-color: var(--purple); }
+
+        .role-badge {
+            display: inline-block;
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-bottom: 6px;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .role-card.homophone .role-badge { background: #dbeafe; color: #1e40af; }
+        .role-card.homograph .role-badge { background: #f3e8ff; color: #6b21a8; }
+
+        .type-pill {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            background: #e2e8f0;
+            color: #334155;
+        }
+        .type-pill.false { background: #fee2e2; color: #991b1b; }
+        .type-pill.homophone { background: #dbeafe; color: #1e40af; }
+        .type-pill.homograph { background: #f3e8ff; color: #6b21a8; }
+
+        .false-alert-badge {
+            display: inline-block;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .real-meaning-line {
+            display: block;
+            color: #0f766e;
+            font-weight: 700;
+            font-size: 0.93rem;
+            margin-bottom: 5px;
+        }
+
+        .example-quote {
+            display: block;
+            background: #f8fafc;
+            border-left: 3px solid var(--blue);
+            padding: 5px 9px;
+            border-radius: 4px;
+            margin-top: 6px;
+            font-size: 0.92rem;
+            color: var(--navy);
+        }
+
+        /* --- BLOCO DE OBSERVAÇÕES DO ALUNO (AUTO-SAVE) --- */
+        .obs-box {
+            margin: 18px 0 28px 0;
+            background: var(--gold-bg);
+            border: 1px solid #fde68a;
+            border-left: 5px solid var(--gold-border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            page-break-inside: avoid;
+        }
+
+        .obs-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .obs-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #92400e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .obs-save-badge {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #0f766e;
+            background: #ccfbf1;
+            padding: 2px 8px;
+            border-radius: 12px;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        .obs-save-badge.visible { opacity: 1; }
+
+        .obs-textarea {
+            width: 100%;
+            min-height: 76px;
+            resize: vertical;
+            padding: 10px 12px;
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #1f2937;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.93rem;
+            line-height: 1.5;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .obs-textarea:focus {
+            outline: none;
+            border-color: #d97706;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+        }
+
+        .obs-textarea::placeholder { color: #9ca3af; font-style: italic; }
+
+        .obs-print-mirror {
+            display: none;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 9.2pt;
+            color: #1f2937;
+            background: #ffffff;
+            border: 1px dashed #d97706;
+            border-radius: 6px;
+            padding: 8px 10px;
+            line-height: 1.45;
+        }
+
+        /* --- IPA, FONÉTICA E BOTÕES DE ÁUDIO --- */
         code, .ipa-symbol {
             font-family: 'Roboto Mono', monospace;
-            background-color: #f1f1f1;
-            padding: 2px 4px;
+            background-color: #f1f5f9;
+            padding: 2px 6px;
             border-radius: 4px;
-            color: #e74c3c;
-            font-size: 0.9em;
+            color: #c0392b;
+            font-size: 0.85rem;
+            display: inline-block;
         }
-        
+
         .character-portuguese-phonetics {
             display: block;
-            color: #27ae60;
+            color: #15803d;
             font-style: italic;
-            font-size: 0.85em;
-            margin-top: 2px;
+            font-weight: 600;
+            font-size: 0.86rem;
+            margin-top: 3px;
         }
 
-        /* --- BOTÃO DE NAVEGAÇÃO --- */
-        .nav-btn {
-            display: block;
-            width: 100%;
-            background-color: #34495e;
-            color: white;
-            text-align: center;
-            padding: 12px;
-            margin: 10px 0;
-            text-decoration: none;
-            border-radius: 8px;
-            font-weight: bold;
-            border: none;
+        .audio-btn-inline {
+            background: #eef6fc;
+            border: 1px solid #cce3f6;
+            border-radius: 50%;
             cursor: pointer;
-            transition: background-color 0.3s;
+            font-size: 0.96rem;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            margin-left: 6px;
+            transition: transform 0.1s, background-color 0.2s;
         }
-        .nav-btn:hover { background-color: #2c3e50; }
+        .audio-btn-inline:hover { background: var(--blue); color: #fff; }
+        .audio-btn-inline:active { transform: scale(0.9); }
 
-        /* --- TABELAS OTIMIZADAS PARA MOBILE --- */
+        .audio-btn-pill {
+            background: #ebf5fb;
+            border: 1px solid #93c5fd;
+            color: #1d4ed8;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.15s;
+        }
+        .audio-btn-pill:hover { background: var(--blue); color: #fff; }
+        .audio-btn-pill.stop { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+        /* --- BARRA DE PESQUISA --- */
+        .search-box { margin: 14px 0 18px 0; }
+        .search-input {
+            width: 100%;
+            padding: 11px 15px;
+            font-size: 0.96rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.2s;
+        }
+        .search-input:focus { outline: none; border-color: var(--blue); }
+
+        /* --- TABELAS --- */
         .table-responsive-wrapper {
             width: 100%;
             overflow-x: auto;
-            margin-bottom: 20px;
-            border-radius: 8px;
-            border: 1px solid #eee;
+            -webkit-overflow-scrolling: touch;
+            margin: 14px 0 22px 0;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 100%; 
+            min-width: 660px;
         }
 
         th {
-            background-color: #34495e;
+            background-color: var(--navy);
             color: white;
-            padding: 10px;
-            font-size: 0.9rem;
+            padding: 12px 14px;
+            font-size: 0.88rem;
             text-align: left;
+            font-weight: 600;
         }
 
         td {
-            padding: 12px 10px;
-            border-bottom: 1px solid #eee;
+            padding: 13px 14px;
+            border-bottom: 1px solid #eef2f6;
             vertical-align: top;
+            font-size: 0.94rem;
         }
 
-        tr:nth-child(even) { background-color: #f9f9f9; }
+        tr:nth-child(even) { background-color: #fafcfe; }
+        tr:hover { background-color: #f0f7ff; }
 
-        .details-cell {
-            font-size: 0.9rem;
-            color: #555;
+        .num-badge {
+            display: inline-block;
+            background: var(--blue);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 2px 7px;
+            border-radius: 12px;
+            margin-right: 6px;
         }
-        .details-label {
-            font-weight: 600;
-            color: #2c3e50;
-            font-size: 0.85rem;
+
+        .word-head {
+            font-weight: 800;
+            color: var(--navy);
+            font-size: 1.08rem;
         }
+
         .details-translation {
             display: block;
             margin-top: 4px;
-            padding-top: 4px;
-            border-top: 1px dashed #ddd;
-            color: #444;
+            color: #374151;
             font-weight: 500;
-        }
-        .false-friend-alert {
-            color: #c0392b;
-            font-size: 0.85rem;
-            font-style: italic;
-            display: block;
-            margin-bottom: 4px;
+            font-size: 0.9rem;
         }
 
-        /* --- BOTÃO DE ÁUDIO GERAL --- */
-        .audio-btn-inline {
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 1.2rem;
-            vertical-align: middle;
-            margin-left: 5px;
-            padding: 0 5px;
-        }
-        
-        /* --- VOCABULÁRIO: GRID DE CARDS (Mobile First) --- */
+        /* --- GRID DE VOCABULÁRIO (30 CARDS) --- */
         .vocab-grid {
             display: grid;
-            grid-template-columns: 1fr;
-            gap: 15px;
-            margin: 20px 0;
-        }
-
-        @media (min-width: 600px) {
-            .vocab-grid {
-                grid-template-columns: 1fr 1fr;
-            }
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 12px;
+            margin: 16px 0 20px 0;
         }
 
         .vocab-item {
-            background: white;
-            border: 1px solid #e0e0e0;
+            background: #fff;
+            border: 1px solid var(--line);
             border-radius: 10px;
-            padding: 15px;
+            padding: 13px 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-            transition: transform 0.2s;
+            gap: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: transform 0.15s, border-color 0.15s;
+            page-break-inside: avoid;
         }
-        
-        .vocab-item:active { transform: scale(0.98); background-color: #fdfdfd; }
+        .vocab-item:hover { border-color: var(--blue); transform: translateY(-1px); }
 
-        .vocab-text {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .vocab-en {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #2c3e50;
-        }
-
-        .vocab-ipa {
-            font-family: 'Roboto Mono', monospace;
-            font-size: 0.85rem;
-            color: #e67e22;
-        }
-
-        .vocab-pt {
-            font-size: 0.8rem;
-            color: #7f8c8d;
-            text-transform: uppercase;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            margin-top: 2px;
-        }
+        .vocab-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+        .vocab-en { font-size: 1.04rem; font-weight: 700; color: var(--navy); }
+        .vocab-ipa { font-family: 'Roboto Mono', monospace; font-size: 0.79rem; color: #c0392b; }
+        .vocab-phon { font-size: 0.8rem; color: #15803d; font-style: italic; font-weight: 600; }
+        .vocab-pt { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px; margin-top: 2px; }
 
         .audio-btn-round {
             width: 40px;
             height: 40px;
             border-radius: 50%;
-            background-color: #3498db;
-            color: white;
+            background-color: var(--blue);
+            color: #fff;
             border: none;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.2rem;
+            font-size: 1.1rem;
             cursor: pointer;
             flex-shrink: 0;
-            margin-left: 10px;
-            box-shadow: 0 2px 5px rgba(52, 152, 219, 0.3);
+            box-shadow: 0 2px 6px rgba(41, 128, 185, 0.25);
+            transition: background-color 0.2s, transform 0.1s;
         }
-        
-        .audio-btn-round:active { background-color: #2980b9; }
+        .audio-btn-round:hover { background-color: #1f618d; }
+        .audio-btn-round:active { transform: scale(0.93); }
 
-        /* --- GABARITO E EXERCÍCIOS --- */
-        .fill-in-blank {
-            display: inline-block;
-            min-width: 60px;
-            border-bottom: 2px solid #3498db;
-            text-align: center;
-            color: #3498db;
-            font-weight: bold;
-            padding: 0 5px;
+        /* --- HISTÓRIA E QUIZ INTERATIVO --- */
+        .story-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #e9d5ff;
+            margin: 14px 0 20px 0;
         }
+
+        .story-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f3e8ff;
+        }
+
+        .quiz-container {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 18px;
+            margin-top: 14px;
+            page-break-inside: avoid;
+        }
+
+        .quiz-question { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid #eee; }
+        .quiz-question:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+        .quiz-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 11px 14px;
+            margin: 7px 0;
+            border: 2px solid #e2e8f0;
+            background-color: #f8fafc;
+            border-radius: 8px;
+            font-size: 0.94rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            color: var(--ink);
+        }
+        .quiz-btn:hover:not(:disabled) { border-color: var(--purple); background-color: #faf5ff; }
+        .quiz-btn.correct { background-color: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 700; }
+        .quiz-btn.incorrect { background-color: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+        .quiz-feedback {
+            margin-top: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            display: none;
+        }
+
+        /* --- EXERCÍCIOS INTERATIVOS --- */
+        .exercise-input {
+            border: none;
+            border-bottom: 2px solid var(--blue);
+            background: #ffffff;
+            padding: 3px 8px;
+            margin: 0 4px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1d4ed8;
+            min-width: 130px;
+            border-radius: 4px 4px 0 0;
+        }
+        .exercise-input:focus { outline: none; background: #eff6ff; border-color: var(--teal); }
 
         details.gabarito {
-            margin-top: 20px;
-            background: #f8f9fa;
-            border: 1px solid #ddd;
+            margin-top: 16px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
             border-radius: 8px;
-            padding: 10px;
+            overflow: hidden;
         }
-        
         details.gabarito summary {
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
-            color: #2c3e50;
-            padding: 10px;
+            color: var(--navy);
+            padding: 13px 16px;
             list-style: none;
+            background: #f1f5f9;
         }
-        
-        details.gabarito summary::after { content: " 👇"; }
+        details.gabarito summary::after { content: " 👇"; float: right; }
         details.gabarito[open] summary::after { content: " 👆"; }
-
         .gabarito-content {
-            padding: 15px;
-            border-top: 1px solid #ddd;
-            color: #555;
+            padding: 14px 16px;
+            border-top: 1px solid #cbd5e1;
+            background: #fff;
+            font-size: 0.92rem;
+        }
+        .gabarito-content p { margin-bottom: 8px; }
+
+        /* --- RESPONSIVIDADE MOBILE --- */
+        @media (max-width: 720px) {
+            body { padding: 10px 6px 140px 6px; }
+            .container { padding: 16px 14px; border-radius: 10px; }
+            h1 { font-size: 1.4rem; }
+            h2 { font-size: 1.25rem; }
+            h3 { font-size: 1.1rem; }
+            table { min-width: 100%; }
+            .sentence-table thead { display: none; }
+            .sentence-table tr {
+                display: block;
+                border-bottom: 2px solid #e2e8f0;
+                padding: 10px 0;
+            }
+            .sentence-table td {
+                display: block;
+                width: 100%;
+                border: none;
+                padding: 5px 10px;
+            }
+            .pen-fab { bottom: 14px; right: 14px; padding: 10px 15px; font-size: 0.85rem; }
+            .pen-dock { padding: 8px 8px; gap: 6px; }
+            .dock-btn { padding: 6px 8px; font-size: 0.74rem; }
         }
 
-        .quiz-options {
-            list-style-type: lower-alpha;
-            padding-left: 20px;
+        /* --- IMPRESSÃO A4 EM PDF (COM AS OBSERVAÇÕES, FORMAS E CARIMBOS!) --- */
+        @page { size: A4 portrait; margin: 10mm; }
+        @media print {
+            html, body { overflow: visible !important; background-color: #fff; padding: 0; font-size: 9.5pt; }
+            .container { box-shadow: none; max-width: 100%; padding: 0; border-radius: 0; }
+            .top-actions, .notes-toolbar, .pen-fab, .pen-dock, .audio-btn-inline, .audio-btn-round, .audio-btn-pill, .search-box, .obs-save-badge, .toast-banner {
+                display: none !important;
+            }
+            .obs-textarea { display: none !important; }
+            .obs-box.empty-note { display: none !important; }
+            .obs-box.has-note { display: block !important; background: #fffbeb !important; border: 1px solid #f59e0b !important; padding: 8px 10px; margin: 8px 0 14px 0; }
+            .obs-box.has-note .obs-print-mirror { display: block !important; }
+            .vocab-item, tr, .theme-intro, .nota-dica, .nota-gramatical, .extra-task, .secao-exercicios, .quiz-container, .role-card {
+                page-break-inside: avoid;
+            }
+            .vocab-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .vocab-item { padding: 7px 9px; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
     </style>
 </head>
 <body>
+    <!-- BALÃO FLUTUANTE INTELIGENTE: ATIVA A CANETA (TRAVANDO A TELA) / DESTRAVA A TELA -->
+    <button id="penFab" class="pen-fab" onclick="togglePenMode()" title="Ativar ou sair do modo de desenho (trava a tela para não rolar no celular/tablet)">
+        ✏️ Caneta / Formas
+    </button>
 
-    <div class="container">
-        <!-- Botão Navegação Topo -->
-        <a href="https://espaco-liberdade.github.io/inglesipa/" class="nav-btn">⬅ Voltar ao Menu</a>
+    <!-- PAINEL FLUTUANTE COMPLETO: CANETA, MARCA-TEXTO, FORMAS GEOMÉTRICAS E CARIMBOS -->
+    <div id="penDock" class="pen-dock" role="toolbar" aria-label="Ferramentas de desenho, formas e carimbos sobre a aula">
+        <div id="penModeBanner" class="pen-mode-banner">
+            🔒 Tela TRAVADA para desenhar — Sem rolagem acidental no celular/tablet! Clique em "🔓 Destravar Tela" (ou ESC) para voltar a rolar.
+        </div>
 
-        <h1>Aula 38: Desvendando Palavras Parecidas e Falsos Amigos <span class="emoji-large">🤔⚠️</span><br><span style="font-size: 0.8em; font-weight: normal;">(Unveiling Similar Words and False Friends)</span></h1>
+        <!-- LINHA 1: ESCRITA, FORMAS GEOMÉTRICAS E CARIMBOS PRONTOS -->
+        <div class="pen-dock-row">
+            <button id="tool-pen" class="dock-btn active" onclick="setDrawTool('pen')" title="Desenho livre">✏️ Caneta</button>
+            <button id="tool-highlighter" class="dock-btn" onclick="setDrawTool('highlighter')" title="Marca-texto translúcido">🖍️ Grifar</button>
+            <span class="dock-divider"></span>
+            <button id="tool-rect" class="dock-btn" onclick="setDrawTool('rect')" title="Arraste para desenhar um retângulo">▭ Retângulo</button>
+            <button id="tool-ellipse" class="dock-btn" onclick="setDrawTool('ellipse')" title="Arraste para circular uma palavra ou frase">◯ Círculo</button>
+            <button id="tool-arrow" class="dock-btn" onclick="setDrawTool('arrow')" title="Arraste para apontar com uma seta fina">↗ Seta</button>
+            <span class="dock-divider"></span>
+            <button id="tool-stamp-question" class="dock-btn" onclick="setDrawTool('stamp-question')" title="Toque no texto para carimbar uma interrogação">❓</button>
+            <button id="tool-stamp-x" class="dock-btn" onclick="setDrawTool('stamp-x')" title="Toque no texto para carimbar um X">✖️</button>
+            <button id="tool-stamp-check" class="dock-btn" onclick="setDrawTool('stamp-check')" title="Toque no texto para carimbar um visto de correto">✔️</button>
+            <span class="dock-divider"></span>
+            <button id="tool-eraser" class="dock-btn" onclick="setDrawTool('eraser')" title="Toque ou arraste sobre qualquer desenho/forma para apagar">🧹 Borracha</button>
+        </div>
+
+        <!-- LINHA 2: CORES, ESPESSURA E AÇÕES -->
+        <div class="pen-dock-row">
+            <button class="color-swatch selected" data-color="#e11d48" style="background:#e11d48;" onclick="setDrawColor('#e11d48', this)" title="Vermelho"></button>
+            <button class="color-swatch" data-color="#2563eb" style="background:#2563eb;" onclick="setDrawColor('#2563eb', this)" title="Azul"></button>
+            <button class="color-swatch" data-color="#16a34a" style="background:#16a34a;" onclick="setDrawColor('#16a34a', this)" title="Verde"></button>
+            <button class="color-swatch" data-color="#facc15" style="background:#facc15;" onclick="setDrawColor('#facc15', this)" title="Amarelo"></button>
+            <button class="color-swatch" data-color="#9333ea" style="background:#9333ea;" onclick="setDrawColor('#9333ea', this)" title="Roxo"></button>
+            <button class="color-swatch" data-color="#1e293b" style="background:#1e293b;" onclick="setDrawColor('#1e293b', this)" title="Preto"></button>
+
+            <span class="dock-divider"></span>
+
+            <button class="size-pill" data-size="2.5" onclick="setPenSize(2.5, this)">Fina</button>
+            <button class="size-pill selected" data-size="4" onclick="setPenSize(4, this)">Média</button>
+            <button class="size-pill" data-size="7" onclick="setPenSize(7, this)">Grossa</button>
+
+            <span class="dock-divider"></span>
+
+            <button class="dock-btn" onclick="undoLastStroke()" title="Desfazer último traço ou forma">↩️ Desfazer</button>
+            <button id="toggleVisBtn" class="dock-btn" onclick="toggleDrawingsVisibility()">👁️ Ocultar</button>
+            <button class="dock-btn" onclick="showClearDrawConfirm()">🗑️ Limpar</button>
+            <button class="dock-btn exit-btn" onclick="closePenDock()">🔓 Destravar Tela</button>
+        </div>
+
+        <div id="clearDrawConfirm" class="inline-confirm" style="margin-top:2px;">
+            <span><strong>Apagar todos os desenhos e formas?</strong> Suas observações escritas serão mantidas.</span>
+            <div style="display:flex; gap:8px;">
+                <button class="confirm-yes" onclick="confirmClearDrawings()">Sim, apagar desenhos</button>
+                <button class="confirm-no" onclick="hideClearDrawConfirm()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" id="lessonBook">
+        <!-- CAMADA SVG TRANSPARENTE PARA DESENHO, FORMAS E CARIMBOS SOBRE O LIVRO -->
+        <svg id="drawLayer" xmlns="http://www.w3.org/2000/svg"></svg>
+
+        <!-- BOTÕES SUPERIORES: MENU PRINCIPAL + PDF -->
+        <div class="top-actions">
+            <button class="nav-btn" onclick="location.href='https://espaco-liberdade.github.io/inglesipa/'">← Voltar ao Menu Principal</button>
+            <button class="pdf-btn" onclick="printWithNotes()">📄 Salvar como PDF (A4) com Marcações</button>
+        </div>
+
+        <h1>
+            Aula 38: Desvendando Palavras Parecidas e Falsos Amigos <span class="emoji-large">🤔⚠️</span>
+            <span class="subtitle">(Unveiling Similar Words and False Friends | Método IPA)</span>
+        </h1>
 
         <div class="theme-intro">
-            <p>Bem-vindo(a) à Aula 38! <span class="emoji-small">✨</span></p>
+            <p><strong>Bem-vindo(a) à Aula 38!</strong> <span class="emoji-small">✨</span></p>
             <p>Nesta aula, vamos abordar um desafio comum para estudantes de inglês: palavras que parecem com o português mas têm significados diferentes (<strong>Falsos Cognatos</strong>), e outras palavras que podem causar confusão por terem grafia ou pronúncia similar. Nosso tema será <strong>Evitando erros comuns de vocabulário para uma comunicação mais precisa</strong>. Prepare-se para desvendar esses mistérios da língua inglesa! <span class="emoji-small">🔍🗣️👂</span></p>
+            <p style="margin-bottom: 0;"><strong>✏️ Livro Interativo Completo:</strong> Toque no balão <strong>✏️ Caneta / Formas</strong> para <strong>travar a tela</strong> (sem rolar no celular/tablet!) e usar caneta, marca-texto, <strong>retângulo, círculo, seta fina</strong> e carimbos prontos (<strong>❓, ✖️, ✔️</strong>). Quando terminar, toque em <strong>🔓 Destravar Tela</strong> para voltar a rolar normalmente!</p>
         </div>
+
+        <!-- BARRA DE GERENCIAMENTO DAS OBSERVAÇÕES E CANETA -->
+        <div class="notes-toolbar">
+            <div class="notes-toolbar-status">
+                <span>📝</span>
+                <span id="notesSummary">Salvo automaticamente (0/6 observações · 0 marcações)</span>
+            </div>
+            <button class="toolbar-btn pen-cta" onclick="openPenDock('pen')">✏️ Caneta & Formas</button>
+            <button class="toolbar-btn" onclick="openPenDock('highlighter')">🖍️ Marca-texto</button>
+            <button class="toolbar-btn" onclick="exportNotesTxt()">💾 Exportar Notas (.txt)</button>
+            <button class="toolbar-btn danger" onclick="showClearConfirm()">🗑️ Limpar Tudo</button>
+
+            <div id="clearConfirmBox" class="inline-confirm">
+                <span><strong>Tem certeza?</strong> Isso apagará todas as suas observações escritas, respostas dos exercícios e marcações da Aula 38.</span>
+                <div style="display:flex; gap:8px;">
+                    <button class="confirm-yes" onclick="confirmClearAll()">Sim, apagar tudo</button>
+                    <button class="confirm-no" onclick="hideClearConfirm()">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="statusToast" class="toast-banner"></div>
 
         <h2>38. Palavras que Enganam: Falsos Cognatos e Mais</h2>
 
-        <section id="confusing-words-intro">
-            <h3>38.1 Tipos de Palavras Confusas</h3>
-            <ul>
-                <li><strong>Falsos Cognatos (False Friends):</strong> Palavras que se parecem com o português mas têm significados diferentes (ex: <span class="example-word">actually</span> vs. atualmente).</li>
-                <li><strong>Homófonos (Homophones):</strong> Palavras com a mesma pronúncia, mas grafia e significado diferentes (ex: <span class="example-word">to</span>, <span class="example-word">too</span>, <span class="example-word">two</span>).</li>
-                <li><strong>Homógrafos (Homographs):</strong> Palavras com a mesma grafia, mas pronúncia e significado diferentes (ex: <span class="example-word">read</span> /riːd/ vs. <span class="example-word">read</span> /red/).</li>
-            </ul>
+        <!-- ==================== SEÇÃO 38.1: TIPOS DE PALAVRAS CONFUSAS ==================== -->
+        <section id="sec-38-1">
+            <h3>38.1 Tipos de Palavras Confusas <span class="emoji-small">🔍</span></h3>
+            <p>Para nunca mais cair em pegadinhas de vocabulário ou pronúncia, conheça as três grandes categorias de palavras confusas em inglês:</p>
+
+            <div class="roles-grid">
+                <div class="role-card">
+                    <span class="role-badge">1. Falsos Cognatos (False Friends)</span>
+                    <p style="font-size:0.92rem;">Palavras que se parecem com o português, mas têm significados totalmente diferentes.</p>
+                    <p style="margin-bottom:0; font-size:0.9rem;">Ex: <span class="example-word">actually</span> <button class="audio-btn-inline" onclick="playAudio('actually')">🔊</button> (na verdade) vs. atualmente (<em>currently</em>).</p>
+                </div>
+
+                <div class="role-card homophone">
+                    <span class="role-badge">2. Homófonos (Homophones)</span>
+                    <p style="font-size:0.92rem;">Palavras com a <strong>mesma pronúncia</strong>, mas grafia e significado diferentes.</p>
+                    <p style="margin-bottom:0; font-size:0.9rem;">Ex: <span class="example-word">to</span>, <span class="example-word">too</span>, <span class="example-word">two</span> <button class="audio-btn-inline" onclick="playAudio('to, too, two')">🔊</button> (todos soam <code>/tuː/</code>).</p>
+                </div>
+
+                <div class="role-card homograph">
+                    <span class="role-badge">3. Homógrafos (Homographs)</span>
+                    <p style="font-size:0.92rem;">Palavras com a <strong>mesma grafia</strong>, mas pronúncia e significado diferentes.</p>
+                    <p style="margin-bottom:0; font-size:0.9rem;">Ex: <span class="example-word">read</span> <code>/riːd/</code> (presente) vs. <span class="example-word">read</span> <code>/red/</code> (passado) <button class="audio-btn-inline" onclick="playAudio('I read every day. Yesterday I read a book.')">🔊</button>.</p>
+                </div>
+            </div>
+
+            <div class="obs-box empty-note" data-obs-wrapper="obs_38_1">
+                <div class="obs-header">
+                    <label class="obs-title" for="obs_38_1">📝 Minhas Observações – Seção 38.1 (Tipos de Palavras Confusas)</label>
+                    <span class="obs-save-badge" id="badge_obs_38_1">✓ Salvo no navegador</span>
+                </div>
+                <textarea id="obs_38_1" class="obs-textarea" data-section-name="38.1 Tipos de Palavras Confusas" placeholder="Anote qual falso cognato já te pegou alguma vez em filmes, músicas ou conversas..."></textarea>
+                <div class="obs-print-mirror" id="mirror_obs_38_1"></div>
+            </div>
         </section>
 
-        <section id="confusing-words-table">
-            <h3>38.2 Tabela de Palavras Confusas de Nível Intermediário</h3>
-            <p>Aqui está uma lista expandida para ajudar a evitar erros comuns. <em>(Toque no ícone de áudio para ouvir a palavra e a frase de exemplo)</em></p>
-            
+        <!-- ==================== SEÇÃO 38.2: TABELA COMPLETA (33 ITENS) ==================== -->
+        <section id="sec-38-2">
+            <h3>38.2 Tabela de Palavras Confusas de Nível Intermediário (Todos os 33 Itens com Áudio) <span class="emoji-small">⚠️🔊</span></h3>
+            <p>Lista completa com <strong>12 Falsos Cognatos</strong>, <strong>10 Homófonos</strong> e <strong>11 Homógrafos/Homônimos</strong> para você evitar erros clássicos. Toque no ícone <strong>🔊</strong> para ouvir cada frase de exemplo:</p>
+
+            <div class="search-box">
+                <input type="text" id="wordSearch" class="search-input" placeholder="🔍 Filtrar nos 33 itens (ex: Falso Cognato, Homófono, Homógrafo, actually, pretend, library, their, wind, live, bow)..." onkeyup="filterConfusingWords()">
+            </div>
+
             <div class="table-responsive-wrapper">
-                <table>
+                <table class="sentence-table">
                     <thead>
                         <tr>
-                            <th style="width: 35%;">Palavra em Inglês</th>
-                            <th>Significado Real & Exemplo</th>
+                            <th style="width: 34%;">Categoria + Palavra(s) (Áudio)</th>
+                            <th style="width: 66%;">Alerta / Significado Real, Pronúncia (IPA) e Frase de Exemplo</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <!-- Falsos Cognatos -->
-                        <tr>
-                            <td><span class="example-word">Actually</span> <button class="audio-btn-inline" onclick="playAudio('Actually, I\'m a doctor, not a teacher.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Atualmente</span>
-                                <span class="details-label">Real:</span> Na verdade, realmente<br>
-                                <span class="details-translation">Ex: Actually, I'm a doctor... (Na verdade, sou médico...)</span>
-                                <span class="ipa-symbol">/ˈæktʃuəli/</span> (ék-tchu-ã-li)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Pretend</span> <button class="audio-btn-inline" onclick="playAudio('He pretended to be sick to avoid the meeting.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Pretender</span>
-                                <span class="details-label">Real:</span> Fingir<br>
-                                <span class="details-translation">Ex: He pretended to be sick... (Ele fingiu estar doente...)</span>
-                                <span class="ipa-symbol">/prɪˈtend/</span> (pri-ténd)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Library</span> <button class="audio-btn-inline" onclick="playAudio('I need to return these books to the library.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Livraria</span>
-                                <span class="details-label">Real:</span> Biblioteca<br>
-                                <span class="details-translation">Ex: ...return books to the library. (...devolver livros à biblioteca.)</span>
-                                <span class="ipa-symbol">/ˈlaɪbreri/</span> (lái-bre-ri)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Eventually</span> <button class="audio-btn-inline" onclick="playAudio('If you work hard, you will eventually succeed.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Eventualmente (talvez)</span>
-                                <span class="details-label">Real:</span> Finalmente, com o tempo<br>
-                                <span class="details-translation">Ex: ...you will eventually succeed. (...você finalmente terá sucesso.)</span>
-                                <span class="ipa-symbol">/ɪˈventʃuəli/</span> (i-vén-tchua-li)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Sensible</span> <button class="audio-btn-inline" onclick="playAudio('That was a very sensible decision.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Sensível</span>
-                                <span class="details-label">Real:</span> Sensato, razoável<br>
-                                <span class="details-translation">Ex: ...sensible decision. (...decisão sensata.)</span>
-                                <span class="ipa-symbol">/ˈsensəbl/</span> (sén-sã-bõl)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Support</span> <button class="audio-btn-inline" onclick="playAudio('I will always support my friends.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Suportar (aguentar)</span>
-                                <span class="details-label">Real:</span> Apoiar, dar apoio<br>
-                                <span class="details-translation">Ex: I will always support... (Eu sempre apoiarei...)</span>
-                                <span class="ipa-symbol">/səˈpɔːrt/</span> (sã-pórt)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Parents</span> <button class="audio-btn-inline" onclick="playAudio('My parents live in another city.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Parentes</span>
-                                <span class="details-label">Real:</span> Pais (pai e mãe)<br>
-                                <span class="details-translation">Ex: My parents live... (Meus pais moram...)</span>
-                                <span class="ipa-symbol">/ˈperənts/</span> (pé-rãnts)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Realize</span> <button class="audio-btn-inline" onclick="playAudio('I didn\'t realize you were here.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Realizar (fazer)</span>
-                                <span class="details-label">Real:</span> Perceber, dar-se conta<br>
-                                <span class="details-translation">Ex: I didn't realize... (Eu não percebi...)</span>
-                                <span class="ipa-symbol">/ˈriːəlaɪz/</span> (ríi-ã-laiz)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">College</span> <button class="audio-btn-inline" onclick="playAudio('She is studying engineering in college.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Colégio (escola)</span>
-                                <span class="details-label">Real:</span> Faculdade, universidade<br>
-                                <span class="details-translation">Ex: ...studying in college. (...estudando na faculdade.)</span>
-                                <span class="ipa-symbol">/ˈkɑːlɪdʒ/</span> (có-lêdj)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Assume</span> <button class="audio-btn-inline" onclick="playAudio('I assume you\'ve already finished the report.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Assumir (cargo)</span>
-                                <span class="details-label">Real:</span> Presumir, supor<br>
-                                <span class="details-translation">Ex: I assume you've... (Eu presumo que você tenha...)</span>
-                                <span class="ipa-symbol">/əˈsuːm/</span> (ã-súum)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Attend</span> <button class="audio-btn-inline" onclick="playAudio('Are you going to attend the conference?')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Atender (telefone)</span>
-                                <span class="details-label">Real:</span> Comparecer, frequentar<br>
-                                <span class="details-translation">Ex: ...attend the conference? (...comparecer à conferência?)</span>
-                                <span class="ipa-symbol">/əˈtend/</span> (ã-ténd)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Costume</span> <button class="audio-btn-inline" onclick="playAudio('He wore a pirate costume for the party.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="false-friend-alert">⚠️ Não é: Costume (hábito)</span>
-                                <span class="details-label">Real:</span> Fantasia (roupa)<br>
-                                <span class="details-translation">Ex: ...pirate costume... (...fantasia de pirata...)</span>
-                                <span class="ipa-symbol">/ˈkɑːstuːm/</span> (cós-túum)
-                            </td>
-                        </tr>
-                        <!-- Homófonos -->
-                        <tr>
-                            <td><span class="example-word">Their / There / They're</span> <button class="audio-btn-inline" onclick="playAudio('They\'re over there with their friends.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Deles / Lá / Eles são<br>
-                                <span class="details-translation">Ex: They're over there with their friends.</span>
-                                <span class="ipa-symbol">/ðer/</span> (dhér)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">To / Too / Two</span> <button class="audio-btn-inline" onclick="playAudio('It\'s too late to go to two parties.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Para / Também (demais) / Dois<br>
-                                <span class="details-translation">Ex: It's too late to go to two parties.</span>
-                                <span class="ipa-symbol">/tuː/</span> (túu)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Wear / Where</span> <button class="audio-btn-inline" onclick="playAudio('Where did you buy the shirt you wear?')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Vestir / Onde<br>
-                                <span class="details-translation">Ex: Where did you buy the shirt you wear?</span>
-                                <span class="ipa-symbol">/wer/</span> (uér)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Know / No</span> <button class="audio-btn-inline" onclick="playAudio('I have no idea, I don\'t know the answer.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Saber / Não<br>
-                                <span class="details-translation">Ex: I have no idea, I don't know the answer.</span>
-                                <span class="ipa-symbol">/noʊ/</span> (nôu)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Hear / Here</span> <button class="audio-btn-inline" onclick="playAudio('Can you hear the music from here?')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Ouvir / Aqui<br>
-                                <span class="details-translation">Ex: Can you hear the music from here?</span>
-                                <span class="ipa-symbol">/hɪr/</span> (ríir)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Write / Right</span> <button class="audio-btn-inline" onclick="playAudio('Turn right and write down the address.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Escrever / Certo (direita)<br>
-                                <span class="details-translation">Ex: Turn right and write down the address.</span>
-                                <span class="ipa-symbol">/raɪt/</span> (ráit)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Sun / Son</span> <button class="audio-btn-inline" onclick="playAudio('My son likes to play under the sun.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Sol / Filho<br>
-                                <span class="details-translation">Ex: My son likes to play under the sun.</span>
-                                <span class="ipa-symbol">/sʌn/</span> (sân)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">For / Four</span> <button class="audio-btn-inline" onclick="playAudio('This gift is for my four friends.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Para / Quatro<br>
-                                <span class="details-translation">Ex: This gift is for my four friends.</span>
-                                <span class="ipa-symbol">/fɔːr/</span> (fór)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Peace / Piece</span> <button class="audio-btn-inline" onclick="playAudio('I want a piece of cake and some peace.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Paz / Pedaço<br>
-                                <span class="details-translation">Ex: I want a piece of cake and some peace.</span>
-                                <span class="ipa-symbol">/piːs/</span> (píis)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Allowed / Aloud</span> <button class="audio-btn-inline" onclick="playAudio('You are not allowed to read aloud in the library.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Permitido / Em voz alta<br>
-                                <span class="details-translation">Ex: You are not allowed to read aloud.</span>
-                                <span class="ipa-symbol">/əˈlaʊd/</span> (ã-láud)
-                            </td>
-                        </tr>
-                        <!-- Homógrafos e Homônimos -->
-                        <tr>
-                            <td><span class="example-word">Lead</span> <button class="audio-btn-inline" onclick="playAudio('She will lead the team. The pipe is made of lead.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Verbo:</span> Liderar /liːd/<br>
-                                <span class="details-label">Subst:</span> Chumbo /led/<br>
-                                <span class="ipa-symbol">/liːd/ vs /led/</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Read</span> <button class="audio-btn-inline" onclick="playAudio('I read every day. Yesterday, I read a whole book.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Presente:</span> Ler /riːd/<br>
-                                <span class="details-label">Passado:</span> Leu /red/<br>
-                                <span class="ipa-symbol">/riːd/ vs /red/</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Wind</span> <button class="audio-btn-inline" onclick="playAudio('The wind is strong. You need to wind the clock.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Subst:</span> Vento /wɪnd/<br>
-                                <span class="details-label">Verbo:</span> Dar corda /waɪnd/<br>
-                                <span class="ipa-symbol">/wɪnd/ vs /waɪnd/</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Live</span> <button class="audio-btn-inline" onclick="playAudio('I live in Brazil. It\'s a live concert.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Verbo:</span> Morar /lɪv/<br>
-                                <span class="details-label">Adj:</span> Ao vivo /laɪv/<br>
-                                <span class="ipa-symbol">/lɪv/ vs /laɪv/</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Close</span> <button class="audio-btn-inline" onclick="playAudio('Please close the door. My house is close to here.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Verbo:</span> Fechar /kloʊz/<br>
-                                <span class="details-label">Adj:</span> Perto /kloʊs/<br>
-                                <span class="ipa-symbol">/kloʊz/ vs /kloʊs/</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Tear</span> <button class="audio-btn-inline" onclick="playAudio('A single tear fell. Don\'t tear the page.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Subst:</span> Lágrima /tɪr/<br>
-                                <span class="details-label">Verbo:</span> Rasgar /ter/<br>
-                                <span class="ipa-symbol">/tɪr/ vs /ter/</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Bow</span> <button class="audio-btn-inline" onclick="playAudio('The actors bow to the audience. She wore a bow in her hair.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Verbo:</span> Curvar-se /baʊ/<br>
-                                <span class="details-label">Subst:</span> Laço /boʊ/<br>
-                                <span class="ipa-symbol">/baʊ/ vs /boʊ/</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Bank</span> <button class="audio-btn-inline" onclick="playAudio('I went to the bank by the river bank.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Banco (financeiro) / Margem (rio)<br>
-                                <span class="ipa-symbol">/bæŋk/</span> (bénk)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Match</span> <button class="audio-btn-inline" onclick="playAudio('I lit a match to see the end of the match.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Partida (esporte) / Fósforo<br>
-                                <span class="ipa-symbol">/mætʃ/</span> (métch)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Right</span> <button class="audio-btn-inline" onclick="playAudio('Turn right, that\'s the right way.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Certo (correto) / Direita<br>
-                                <span class="ipa-symbol">/raɪt/</span> (ráit)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="example-word">Watch</span> <button class="audio-btn-inline" onclick="playAudio('I like to watch movies on my new watch.')">🔊</button></td>
-                            <td class="details-cell">
-                                <span class="details-label">Diferença:</span> Assistir / Relógio de pulso<br>
-                                <span class="ipa-symbol">/wɑːtʃ/</span> (uótch)
-                            </td>
-                        </tr>
-                    </tbody>
+                    <tbody id="confusingTableBody"></tbody>
                 </table>
             </div>
-        </section>
 
-        <section id="vocabulario">
-            <h3>Vocabulário da Aula: Precisão na Comunicação 📚</h3>
-            <p>Palavras de nível intermediário para evitar mal-entendidos.</p>
-            <div class="vocab-grid">
-                <!-- Row 1 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Meaning</span><span class="vocab-ipa">/ˈmiːnɪŋ/</span><span class="vocab-pt">SIGNIFICADO</span></div><button class="audio-btn-round" onclick="playAudio('Meaning')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Pronunciation</span><span class="vocab-ipa">/prəˌnʌnsiˈeɪʃn/</span><span class="vocab-pt">PRONÚNCIA</span></div><button class="audio-btn-round" onclick="playAudio('Pronunciation')">🔊</button></div>
-                <!-- Row 2 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Spelling</span><span class="vocab-ipa">/ˈspelɪŋ/</span><span class="vocab-pt">GRAFIA</span></div><button class="audio-btn-round" onclick="playAudio('Spelling')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Context</span><span class="vocab-ipa">/ˈkɑːntekst/</span><span class="vocab-pt">CONTEXTO</span></div><button class="audio-btn-round" onclick="playAudio('Context')">🔊</button></div>
-                <!-- Row 3 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Confusing</span><span class="vocab-ipa">/kənˈfjuːzɪŋ/</span><span class="vocab-pt">CONFUSO</span></div><button class="audio-btn-round" onclick="playAudio('Confusing')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Precise / Accurate</span><span class="vocab-ipa">/prɪˈsaɪs/ /ˈækjərət/</span><span class="vocab-pt">PRECISO / EXATO</span></div><button class="audio-btn-round" onclick="playAudio('Precise. Accurate')">🔊</button></div>
-                <!-- Row 4 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Misunderstanding</span><span class="vocab-ipa">/ˌmɪsʌndərˈstændɪŋ/</span><span class="vocab-pt">MAL-ENTENDIDO</span></div><button class="audio-btn-round" onclick="playAudio('Misunderstanding')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Clarification</span><span class="vocab-ipa">/ˌklærəfɪˈkeɪʃn/</span><span class="vocab-pt">CLARIFICAÇÃO</span></div><button class="audio-btn-round" onclick="playAudio('Clarification')">🔊</button></div>
-                <!-- Row 5 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Intention / Purpose</span><span class="vocab-ipa">/ɪnˈtenʃn/ /ˈpɜːrpəs/</span><span class="vocab-pt">INTENÇÃO</span></div><button class="audio-btn-round" onclick="playAudio('Intention. Purpose')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Support</span><span class="vocab-ipa">/səˈpɔːrt/</span><span class="vocab-pt">APOIO</span></div><button class="audio-btn-round" onclick="playAudio('Support')">🔊</button></div>
-                <!-- Row 6 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Sensible / Reasonable</span><span class="vocab-ipa">/ˈsensəbl/ /ˈriːznəbl/</span><span class="vocab-pt">SENSATO</span></div><button class="audio-btn-round" onclick="playAudio('Sensible. Reasonable')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Sensitive</span><span class="vocab-ipa">/ˈsensətɪv/</span><span class="vocab-pt">SENSÍVEL</span></div><button class="audio-btn-round" onclick="playAudio('Sensitive')">🔊</button></div>
-                <!-- Row 7 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Relatives</span><span class="vocab-ipa">/ˈrelətɪvz/</span><span class="vocab-pt">PARENTES</span></div><button class="audio-btn-round" onclick="playAudio('Relatives')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">To achieve / To fulfill</span><span class="vocab-ipa">/tu əˈtʃiːv/ /tu fʊlˈfɪl/</span><span class="vocab-pt">REALIZAR (SONHO)</span></div><button class="audio-btn-round" onclick="playAudio('To achieve. To fulfill')">🔊</button></div>
-                <!-- Row 8 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Currently / Nowadays</span><span class="vocab-ipa">/ˈkɜːrəntli/ /ˈnaʊədeɪz/</span><span class="vocab-pt">ATUALMENTE</span></div><button class="audio-btn-round" onclick="playAudio('Currently. Nowadays')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Actually / In fact</span><span class="vocab-ipa">/ˈæktʃuəli/ /ɪn fækt/</span><span class="vocab-pt">NA VERDADE</span></div><button class="audio-btn-round" onclick="playAudio('Actually. In fact')">🔊</button></div>
-                <!-- Row 9 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Success</span><span class="vocab-ipa">/səkˈses/</span><span class="vocab-pt">SUCESSO</span></div><button class="audio-btn-round" onclick="playAudio('Success')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Exit</span><span class="vocab-ipa">/ˈeksɪt/</span><span class="vocab-pt">SAÍDA</span></div><button class="audio-btn-round" onclick="playAudio('Exit')">🔊</button></div>
-                <!-- Row 10 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Prejudice / Bias</span><span class="vocab-ipa">/ˈpredʒədɪs/ /ˈbaɪəs/</span><span class="vocab-pt">PRECONCEITO</span></div><button class="audio-btn-round" onclick="playAudio('Prejudice. Bias')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Damage / Harm</span><span class="vocab-ipa">/ˈdæmɪdʒ/ /hɑːrm/</span><span class="vocab-pt">PREJUÍZO (DANO)</span></div><button class="audio-btn-round" onclick="playAudio('Damage. Harm')">🔊</button></div>
-                <!-- Row 11 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Pull</span><span class="vocab-ipa">/pʊl/</span><span class="vocab-pt">PUXAR</span></div><button class="audio-btn-round" onclick="playAudio('Pull')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Push</span><span class="vocab-ipa">/pʊʃ/</span><span class="vocab-pt">EMPURRAR</span></div><button class="audio-btn-round" onclick="playAudio('Push')">🔊</button></div>
-                <!-- Row 12 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Subtitles</span><span class="vocab-ipa">/ˈsʌbtaɪtlz/</span><span class="vocab-pt">LEGENDA</span></div><button class="audio-btn-round" onclick="playAudio('Subtitles')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Legend</span><span class="vocab-ipa">/ˈledʒənd/</span><span class="vocab-pt">LENDA</span></div><button class="audio-btn-round" onclick="playAudio('Legend')">🔊</button></div>
-                <!-- Row 13 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Politics</span><span class="vocab-ipa">/ˈpɑːlətɪks/</span><span class="vocab-pt">POLÍTICA (GOVERNO)</span></div><button class="audio-btn-round" onclick="playAudio('Politics')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Policy</span><span class="vocab-ipa">/ˈpɑːləsi/</span><span class="vocab-pt">POLÍTICA (REGRA)</span></div><button class="audio-btn-round" onclick="playAudio('Policy')">🔊</button></div>
-                <!-- Row 14 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Comprehensive</span><span class="vocab-ipa">/ˌkɑːmprɪˈhensɪv/</span><span class="vocab-pt">COMPREENSIVO (ABRANGENTE)</span></div><button class="audio-btn-round" onclick="playAudio('Comprehensive')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Understanding</span><span class="vocab-ipa">/ˌʌndərˈstændɪŋ/</span><span class="vocab-pt">COMPREENSIVO (PESSOA)</span></div><button class="audio-btn-round" onclick="playAudio('Understanding')">🔊</button></div>
-                <!-- Row 15 -->
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Last</span><span class="vocab-ipa">/læst/</span><span class="vocab-pt">ÚLTIMO (FINAL)</span></div><button class="audio-btn-round" onclick="playAudio('Last')">🔊</button></div>
-                <div class="vocab-item"><div class="vocab-text"><span class="vocab-en">Latest</span><span class="vocab-ipa">/ˈleɪtɪst/</span><span class="vocab-pt">MAIS RECENTE</span></div><button class="audio-btn-round" onclick="playAudio('Latest')">🔊</button></div>
+            <div class="obs-box empty-note" data-obs-wrapper="obs_38_2">
+                <div class="obs-header">
+                    <label class="obs-title" for="obs_38_2">📝 Minhas Observações – Seção 38.2 (Tabela das 33 Palavras Confusas)</label>
+                    <span class="obs-save-badge" id="badge_obs_38_2">✓ Salvo no navegador</span>
+                </div>
+                <textarea id="obs_38_2" class="obs-textarea" data-section-name="38.2 Tabela de Palavras Confusas" placeholder="Anote os pares mais traiçoeiros para você (ex: parents vs relatives, live /lɪv/ vs /laɪv/, tear /tɪr/ vs /ter/)..."></textarea>
+                <div class="obs-print-mirror" id="mirror_obs_38_2"></div>
             </div>
         </section>
 
-        <section id="tarefa-extra" class="extra-task">
-            <h3>Tarefa Extra ✍️</h3>
-            <h4>Translate the Text</h4>
-            <p>Read the text below about a planning meeting where some confusing words cause a misunderstanding. Then, try to translate it into Portuguese.</p>
-            <p>
-                During our meeting, the manager said, "I <span class="example-word">intend</span> to finish this project by Friday." However, my colleague, who is still learning English, thought he said, "I <span class="example-word">pretend</span> to finish." This caused some confusion. <span class="example-word">Actually</span>, the whole situation was quite funny in hindsight.
-                <br><br>
-                Later, she asked me to go to the <span class="example-word">library</span> to get some reference material. I misunderstood and went to the bookstore instead. Of course, they didn't have what I was looking for <span class="example-word">there</span>. I realized my mistake when I saw <span class="example-word">their</span> big sign that said "Bookstore." <span class="example-word">They're</span> always so helpful in that shop, though.
-                <br><br>
-                The manager also mentioned that we should <span class="example-word">support</span> the new team. He meant we should help and encourage them. But another colleague thought he meant we had to "suportar" or tolerate them, which created a bit of a negative feeling. It took some time to clarify the true <span class="example-word">meaning</span>.
-                <br><br>
-                We also discussed the <span class="example-word">agenda</span> for the next meeting. Someone asked if we could add a new topic. The manager said, "I don't object to that." He used the verb "object" (/əbˈdʒekt/), not the noun "object" (/ˈɑːbdʒekt/). It's a <span class="example-word">sensible</span> idea to be careful with these words. Being a <span class="example-word">sensitive</span> listener helps avoid such problems. <span class="example-word">Eventually</span>, we cleared up all the misunderstandings.
-            </p>
-            <hr>
-            <h4>Quiz</h4>
-            <p>What was the first false friend that caused a misunderstanding in the text?</p>
-            <ol class="quiz-options">
-                <li>Library vs. Bookstore</li>
-                <li>Support vs. Tolerate</li>
-                <li>Intend vs. Pretend</li>
-                <li>Agenda vs. Diary</li>
-                <li>Sensible vs. Sensitive</li>
-            </ol>
-            <details class="gabarito">
-                <summary>Ver Resposta do Quiz</summary>
-                <div class="gabarito-content">
-                    Resposta Correta: <strong>c) Intend vs. Pretend</strong>
+        <!-- ==================== SEÇÃO 38.3: VOCABULÁRIO (30 CARDS) ==================== -->
+        <section id="sec-38-3">
+            <h3>38.3 Vocabulário da Aula: Precisão na Comunicação (30 Termos) <span class="emoji-small">📚🔊</span></h3>
+            <p>Palavras essenciais de nível intermediário para falar com exatidão e evitar mal-entendidos (incluindo os equivalentes corretos dos falsos cognatos!). Toque no botão azul <strong>🔊</strong> para ouvir:</p>
+
+            <div class="search-box">
+                <input type="text" id="vocabSearch" class="search-input" placeholder="🔍 Filtrar vocabulário (ex: pull, push, subtitles, legend, politics, policy, prejudice, puxar, empurrar)..." onkeyup="filterVocab()">
+            </div>
+
+            <div id="vocabGrid" class="vocab-grid"></div>
+
+            <div class="obs-box empty-note" data-obs-wrapper="obs_38_3">
+                <div class="obs-header">
+                    <label class="obs-title" for="obs_38_3">📝 Minhas Observações – Seção 38.3 (Vocabulário da Aula)</label>
+                    <span class="obs-save-badge" id="badge_obs_38_3">✓ Salvo no navegador</span>
                 </div>
-            </details>
+                <textarea id="obs_38_3" class="obs-textarea" data-section-name="38.3 Vocabulário" placeholder="Anote pares contrastantes como Push vs Pull, Politics vs Policy, Legend vs Subtitles, Last vs Latest..."></textarea>
+                <div class="obs-print-mirror" id="mirror_obs_38_3"></div>
+            </div>
         </section>
 
-        <section id="exercicios-finais">
-            <h3>Exercícios Práticos Finais 📝</h3>
+        <!-- ==================== SEÇÃO 38.4: TAREFA EXTRA + QUIZ INTERATIVO ==================== -->
+        <section id="sec-38-4" class="extra-task">
+            <h3 style="margin-top:0; border-left-color: var(--purple); color: #6c3483;">38.4 Tarefa Extra: Leitura, Áudio e Quiz Interativo <span class="emoji-small">✍️🎧</span></h3>
+            <p>Leia e escute o texto abaixo sobre uma reunião de planejamento onde várias palavras confusas causaram mal-entendidos engraçados. Depois, tente traduzir o texto na sua caixa de observações!</p>
+
+            <div class="story-card">
+                <div class="story-header">
+                    <strong style="color: #6c3483;">📖 Story: Funny Misunderstandings at a Meeting</strong>
+                    <button id="storyAudioBtn" class="audio-btn-pill" onclick="toggleStoryAudio()">🔊 Ouvir Texto Completo</button>
+                </div>
+                <p>During our meeting, the manager said, "I <span class="example-word">intend</span> to finish this project by Friday." However, my colleague, who is still learning English, thought he said, "I <span class="example-word">pretend</span> to finish." This caused some confusion. <span class="example-word">Actually</span>, the whole situation was quite funny in hindsight.</p>
+                <p>Later, she asked me to go to the <span class="example-word">library</span> to get some reference material. I misunderstood and went to the bookstore instead. Of course, they didn't have what I was looking for <span class="example-word">there</span>. I realized my mistake when I saw <span class="example-word">their</span> big sign that said "Bookstore." <span class="example-word">They're</span> always so helpful in that shop, though.</p>
+                <p>The manager also mentioned that we should <span class="example-word">support</span> the new team. He meant we should help and encourage them. But another colleague thought he meant we had to "suportar" or tolerate them, which created a bit of a negative feeling. It took some time to clarify the true <span class="example-word">meaning</span>.</p>
+                <p style="margin-bottom:0;">We also discussed the <span class="example-word">agenda</span> for the next meeting. Someone asked if we could add a new topic. The manager said, "I don't object to that." He used the verb "object" (<code>/əbˈdʒekt/</code>), not the noun "object" (<code>/ˈɑːbdʒekt/</code>). It's a <span class="example-word">sensible</span> idea to be careful with these words. Being a <span class="example-word">sensitive</span> listener helps avoid such problems. <span class="example-word">Eventually</span>, we cleared up all the misunderstandings.</p>
+            </div>
+
+            <div class="quiz-container">
+                <div class="quiz-question">
+                    <p><strong>Quiz 1 (Compreensão do Texto):</strong> What was the first false friend that caused a misunderstanding in the text?</p>
+                    <button class="quiz-btn" onclick="checkQuiz(this, false, 'q1', 'Incorreto! Library vs. Bookstore foi o segundo mal-entendido (no segundo parágrafo).')">a) Library vs. Bookstore</button>
+                    <button class="quiz-btn" onclick="checkQuiz(this, false, 'q1', 'Incorreto! Support vs. Tolerate aconteceu no terceiro parágrafo.')">b) Support vs. Tolerate</button>
+                    <button class="quiz-btn" onclick="checkQuiz(this, true, 'q1', 'Perfeito! Logo no primeiro parágrafo, o gerente disse &ldquo;intend&rdquo; (pretender/ter a intenção) e o colega achou que ele tinha dito &ldquo;pretend&rdquo; (fingir)!')">c) Intend vs. Pretend</button>
+                    <button class="quiz-btn" onclick="checkQuiz(this, false, 'q1', 'Incorreto! A palavra &ldquo;agenda&rdquo; (pauta da reunião) só aparece no último parágrafo.')">d) Agenda vs. Diary</button>
+                    <button class="quiz-btn" onclick="checkQuiz(this, false, 'q1', 'Incorreto! Sensible vs. Sensitive é usado no encerramento do texto como conselho.')">e) Sensible vs. Sensitive</button>
+                    <div id="feedback-q1" class="quiz-feedback"></div>
+                </div>
+
+                <div class="quiz-question">
+                    <p><strong>Quiz 2 (Armadilha Clássica):</strong> Se você quiser dizer em inglês <em>"Eu vou comprar um livro na livraria e depois visitar meus parentes"</em>, qual alternativa está <strong>100% CORRETA</strong>?</p>
+                    <button class="quiz-btn" onclick="checkQuiz(this, false, 'q2', 'Cuidado! &ldquo;Library&rdquo; é biblioteca e &ldquo;parents&rdquo; são apenas pai e mãe!')">a) I'm going to buy a book at the library and then visit my parents.</button>
+                    <button class="quiz-btn" onclick="checkQuiz(this, true, 'q2', 'Exato! Livraria = &ldquo;bookstore&rdquo; (ou bookshop) e parentes (tios, primos, etc.) = &ldquo;relatives&rdquo;!')">b) I'm going to buy a book at the bookstore and then visit my relatives.</button>
+                    <button class="quiz-btn" onclick="checkQuiz(this, false, 'q2', 'Atenção! &ldquo;Bookstore&rdquo; está certo, mas &ldquo;parents&rdquo; significa pais (pai e mãe), não parentes.')">c) I'm going to buy a book at the bookstore and then visit my parents.</button>
+                    <div id="feedback-q2" class="quiz-feedback"></div>
+                </div>
+            </div>
+
+            <div class="obs-box empty-note" data-obs-wrapper="obs_38_4" style="margin-bottom:0;">
+                <div class="obs-header">
+                    <label class="obs-title" for="obs_38_4">📝 Minhas Observações – Seção 38.4 (Tradução do Texto e Anotações)</label>
+                    <span class="obs-save-badge" id="badge_obs_38_4">✓ Salvo no navegador</span>
+                </div>
+                <textarea id="obs_38_4" class="obs-textarea" data-section-name="38.4 Tarefa Extra (Tradução)" placeholder="Escreva aqui sua tradução do texto ou anote o detalhe de pronúncia de 'object' (verbo vs. substantivo)..."></textarea>
+                <div class="obs-print-mirror" id="mirror_obs_38_4"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SEÇÃO 38.5: EXERCÍCIOS PRÁTICOS FINAIS ==================== -->
+        <section id="sec-38-5">
+            <h3>38.5 Exercícios Práticos Finais (Editáveis e Salvos Automaticamente) <span class="emoji-small">📝</span></h3>
             <div class="secao-exercicios">
-                <h4>Parte 1: Escolha a Palavra Correta</h4>
-                <p>Selecione a palavra correta para completar cada frase.</p>
-                <ol class="exercise-list">
-                    <li>I need to go to the <span class="fill-in-blank"></span> (library / bookstore) to borrow some books.</li>
-                    <li><span class="fill-in-blank"></span> (Their / There / They're) planning to visit us next week.</li>
-                    <li>He <span class="fill-in-blank"></span> (pretended / intended) to be a doctor, but he wasn't.</li>
+                <h4 style="margin-top:0;">Parte 1: Escolha a Palavra Correta</h4>
+                <p>Digite a palavra correta entre parênteses para completar cada frase:</p>
+                <ol>
+                    <li>I need to go to the <input type="text" id="ex38_1_1" class="exercise-input" placeholder="palavra"> (library / bookstore) to borrow some books.</li>
+                    <li><input type="text" id="ex38_1_2" class="exercise-input" placeholder="palavra"> (Their / There / They're) planning to visit us next week.</li>
+                    <li>He <input type="text" id="ex38_1_3" class="exercise-input" placeholder="palavra"> (pretended / intended) to be a doctor, but he wasn't.</li>
                 </ol>
+
+                <details class="gabarito">
+                    <summary>📖 Ver Gabarito dos Exercícios com Áudio 🔊</summary>
+                    <div class="gabarito-content">
+                        <p><strong>Respostas da Parte 1:</strong></p>
+                        <p>1. I need to go to the <strong>library</strong> to borrow some books. <button class="audio-btn-inline" onclick="playAudio('I need to go to the library to borrow some books.')">🔊</button></p>
+                        <p>2. <strong>They're</strong> planning to visit us next week. <button class="audio-btn-inline" onclick="playAudio('They\'re planning to visit us next week.')">🔊</button></p>
+                        <p>3. He <strong>pretended</strong> to be a doctor, but he wasn't. <button class="audio-btn-inline" onclick="playAudio('He pretended to be a doctor, but he wasn\'t.')">🔊</button></p>
+                    </div>
+                </details>
             </div>
-            <details class="gabarito">
-                <summary>Ver Gabarito dos Exercícios</summary>
-                <div class="gabarito-content">
-                    <p><strong>Parte 1:</strong> 1. library, 2. They're, 3. pretended.</p>
+
+            <div class="obs-box empty-note" data-obs-wrapper="obs_38_5">
+                <div class="obs-header">
+                    <label class="obs-title" for="obs_38_5">📝 Minhas Observações – Seção 38.5 (Exercícios Práticos)</label>
+                    <span class="obs-save-badge" id="badge_obs_38_5">✓ Salvo no navegador</span>
                 </div>
-            </details>
+                <textarea id="obs_38_5" class="obs-textarea" data-section-name="38.5 Exercícios Práticos" placeholder="Anote seu resultado nos exercícios ou crie frases testando homófonos (there/their/they're, to/too/two)..."></textarea>
+                <div class="obs-print-mirror" id="mirror_obs_38_5"></div>
+            </div>
         </section>
 
+        <!-- ==================== CONCLUSÃO ==================== -->
         <section id="conclusao">
-            <h3>Conclusão 🥳</h3>
-            <p>Parabéns por concluir a Aula 38! Você desvendou alguns dos mistérios das palavras inglesas que podem ser confusas para falantes de português. Estar ciente dessas armadilhas e praticar o uso correto dessas palavras melhorará muito a precisão da sua comunicação.</p>
-            <p>Continue atento(a) e sempre verifique o significado e a pronúncia de palavras novas ou duvidosas.</p>
-            <p>Na Aula 39: "Prática Intensiva de Tempos Presentes (Nível Intermediário)", vamos revisar e praticar os tempos presentes que aprendemos. Até lá!</p>
+            <h3>Conclusão da Aula 38 <span class="emoji-small">🥳</span></h3>
+            <div class="nota-dica">
+                <p><strong>Parabéns por concluir a Aula 38!</strong> Você desvendou alguns dos maiores mistérios das palavras inglesas que costumam confundir falantes de português — falsos cognatos, homófonos e homógrafos. Estar ciente dessas armadilhas elevará muito a precisão da sua comunicação.</p>
+                <p>Continue atento(a) e sempre verifique o significado e a pronúncia (IPA) de palavras novas ou duvidosas.</p>
+                <p style="margin-bottom:0;">Na <strong>Aula 39: "Prática Intensiva de Tempos Presentes (Nível Intermediário)"</strong>, vamos revisar e praticar os tempos presentes que aprendemos. Até lá!</p>
+            </div>
+
+            <div class="obs-box empty-note" data-obs-wrapper="obs_final">
+                <div class="obs-header">
+                    <label class="obs-title" for="obs_final">📝 Observações Gerais e Resumo Pessoal da Aula 38</label>
+                    <span class="obs-save-badge" id="badge_obs_final">✓ Salvo no navegador</span>
+                </div>
+                <textarea id="obs_final" class="obs-textarea" data-section-name="Resumo Geral da Aula 38" placeholder="Espaço livre para seu resumo final da Aula 38, metas de revisão ou anotações pessoais..."></textarea>
+                <div class="obs-print-mirror" id="mirror_obs_final"></div>
+            </div>
         </section>
 
-        <!-- Botão Navegação Rodapé -->
-        <a href="https://espaco-liberdade.github.io/inglesipa/" class="nav-btn">⬅ Voltar ao Menu</a>
+        <!-- BOTÕES INFERIORES: MENU PRINCIPAL + PDF -->
+        <div class="top-actions" style="margin-top: 26px;">
+            <button class="nav-btn" onclick="location.href='https://espaco-liberdade.github.io/inglesipa/'">← Voltar ao Menu Principal</button>
+            <button class="pdf-btn" onclick="printWithNotes()">📄 Salvar como PDF (A4) com Marcações</button>
+        </div>
     </div>
 
-    <!-- SCRIPT DE ÁUDIO OTIMIZADO -->
     <script>
-        let voices = [];
-        
-        function loadVoices() {
-            voices = window.speechSynthesis.getVoices();
+        // =========================================================================
+        // 1. DADOS COMPLETOS DA AULA 38 (TODOS OS 33 ITENS + TODOS OS 30 VOCABS)
+        // =========================================================================
+        // Formato: [Palavra, Categoria, Classe CSS, Alerta/Não é (ou null), Significado Real / Diferença, IPA, Guia Fonético, Frase Exemplo EN, Tradução PT, Áudio TTS]
+        const confusingWordsList = [
+            // FALSOS COGNATOS (1-12)
+            ["Actually", "Falso Cognato", "false", "⚠️ Não é: Atualmente", "Na verdade, realmente", "/ˈæktʃuəli/", "(ék-tchu-ã-li)", "Actually, I'm a doctor, not a teacher.", "Na verdade, eu sou médico, não professor.", "Actually, I'm a doctor, not a teacher."],
+            ["Pretend", "Falso Cognato", "false", "⚠️ Não é: Pretender", "Fingir", "/prɪˈtend/", "(pri-ténd)", "He pretended to be sick to avoid the meeting.", "Ele fingiu estar doente para evitar a reunião.", "He pretended to be sick to avoid the meeting."],
+            ["Library", "Falso Cognato", "false", "⚠️ Não é: Livraria", "Biblioteca", "/ˈlaɪbreri/", "(lái-bre-ri)", "I need to return these books to the library.", "Eu preciso devolver estes livros à biblioteca.", "I need to return these books to the library."],
+            ["Eventually", "Falso Cognato", "false", "⚠️ Não é: Eventualmente (talvez)", "Finalmente, com o tempo", "/ɪˈventʃuəli/", "(i-vén-tchua-li)", "If you work hard, you will eventually succeed.", "Se você trabalhar duro, você finalmente (com o tempo) terá sucesso.", "If you work hard, you will eventually succeed."],
+            ["Sensible", "Falso Cognato", "false", "⚠️ Não é: Sensível", "Sensato, razoável", "/ˈsensəbl/", "(sén-sã-bõl)", "That was a very sensible decision.", "Aquela foi uma decisão muito sensata.", "That was a very sensible decision."],
+            ["Support", "Falso Cognato", "false", "⚠️ Não é: Suportar (aguentar)", "Apoiar, dar apoio", "/səˈpɔːrt/", "(sã-pórt)", "I will always support my friends.", "Eu sempre apoiarei os meus amigos.", "I will always support my friends."],
+            ["Parents", "Falso Cognato", "false", "⚠️ Não é: Parentes", "Pais (pai e mãe)", "/ˈperənts/", "(pé-rãnts)", "My parents live in another city.", "Meus pais moram em outra cidade.", "My parents live in another city."],
+            ["Realize", "Falso Cognato", "false", "⚠️ Não é: Realizar (fazer)", "Perceber, dar-se conta", "/ˈriːəlaɪz/", "(ríi-ã-laiz)", "I didn't realize you were here.", "Eu não percebi que você estava aqui.", "I didn't realize you were here."],
+            ["College", "Falso Cognato", "false", "⚠️ Não é: Colégio (escola)", "Faculdade, universidade", "/ˈkɑːlɪdʒ/", "(có-lêdj)", "She is studying engineering in college.", "Ela está estudando engenharia na faculdade.", "She is studying engineering in college."],
+            ["Assume", "Falso Cognato", "false", "⚠️ Não é: Assumir (cargo)", "Presumir, supor", "/əˈsuːm/", "(ã-súum)", "I assume you've already finished the report.", "Eu presumo que você já tenha terminado o relatório.", "I assume you've already finished the report."],
+            ["Attend", "Falso Cognato", "false", "⚠️ Não é: Atender (telefone)", "Comparecer, frequentar", "/əˈtend/", "(ã-ténd)", "Are you going to attend the conference?", "Você vai comparecer à conferência?", "Are you going to attend the conference?"],
+            ["Costume", "Falso Cognato", "false", "⚠️ Não é: Costume (hábito)", "Fantasia (roupa)", "/ˈkɑːstuːm/", "(cós-túum)", "He wore a pirate costume for the party.", "Ele usou uma fantasia de pirata para a festa.", "He wore a pirate costume for the party."],
+
+            // HOMÓFONOS (13-22)
+            ["Their / There / They're", "Homófonos", "homophone", null, "Deles / Lá / Eles são (mesmo som!)", "/ðer/", "(dhér)", "They're over there with their friends.", "Eles estão logo ali (lá) com os amigos deles.", "They're over there with their friends."],
+            ["To / Too / Two", "Homófonos", "homophone", null, "Para / Também (demais) / Dois", "/tuː/", "(túu)", "It's too late to go to two parties.", "É tarde demais para ir a duas festas.", "It's too late to go to two parties."],
+            ["Wear / Where", "Homófonos", "homophone", null, "Vestir (usar roupa) / Onde", "/wer/", "(uér)", "Where did you buy the shirt you wear?", "Onde você comprou a camisa que você veste?", "Where did you buy the shirt you wear?"],
+            ["Know / No", "Homófonos", "homophone", null, "Saber (K mudo) / Não", "/noʊ/", "(nôu)", "I have no idea, I don't know the answer.", "Não tenho ideia, eu não sei a resposta.", "I have no idea, I don't know the answer."],
+            ["Hear / Here", "Homófonos", "homophone", null, "Ouvir / Aqui", "/hɪr/", "(ríir)", "Can you hear the music from here?", "Você consegue ouvir a música daqui?", "Can you hear the music from here?"],
+            ["Write / Right", "Homófonos", "homophone", null, "Escrever (W mudo) / Certo (direita)", "/raɪt/", "(ráit)", "Turn right and write down the address.", "Vire à direita e anote o endereço.", "Turn right and write down the address."],
+            ["Sun / Son", "Homófonos", "homophone", null, "Sol / Filho", "/sʌn/", "(sân)", "My son likes to play under the sun.", "Meu filho gosta de brincar sob o sol.", "My son likes to play under the sun."],
+            ["For / Four", "Homófonos", "homophone", null, "Para / Quatro", "/fɔːr/", "(fór)", "This gift is for my four friends.", "Este presente é para meus quatro amigos.", "This gift is for my four friends."],
+            ["Peace / Piece", "Homófonos", "homophone", null, "Paz / Pedaço", "/piːs/", "(píis)", "I want a piece of cake and some peace.", "Eu quero um pedaço de bolo e um pouco de paz.", "I want a piece of cake and some peace."],
+            ["Allowed / Aloud", "Homófonos", "homophone", null, "Permitido / Em voz alta", "/əˈlaʊd/", "(ã-láud)", "You are not allowed to read aloud in the library.", "Você não tem permissão para ler em voz alta na biblioteca.", "You are not allowed to read aloud in the library."],
+
+            // HOMÓGRAFOS E HOMÔNIMOS (23-33)
+            ["Lead", "Homógrafo", "homograph", null, "Verbo: Liderar (/liːd/) · Subst.: Chumbo (/led/)", "/liːd/ vs /led/", "(líid vs léd)", "She will lead the team. The pipe is made of lead.", "Ela vai liderar a equipe. O cano é feito de chumbo.", "She will lead the team. The pipe is made of lead."],
+            ["Read", "Homógrafo", "homograph", null, "Presente: Ler (/riːd/) · Passado: Leu (/red/)", "/riːd/ vs /red/", "(ríid vs réd)", "I read every day. Yesterday, I read a whole book.", "Eu leio todos os dias. Ontem, eu li um livro inteiro.", "I read every day. Yesterday, I red a whole book."],
+            ["Wind", "Homógrafo", "homograph", null, "Subst.: Vento (/wɪnd/) · Verbo: Dar corda (/waɪnd/)", "/wɪnd/ vs /waɪnd/", "(uênd vs uáind)", "The wind is strong. You need to wind the clock.", "O vento está forte. Você precisa dar corda no relógio.", "The wind is strong. You need to wind the clock."],
+            ["Live", "Homógrafo", "homograph", null, "Verbo: Morar (/lɪv/) · Adj.: Ao vivo (/laɪv/)", "/lɪv/ vs /laɪv/", "(lêv vs láiv)", "I live in Brazil. It's a live concert.", "Eu moro no Brasil. É um show ao vivo.", "I live in Brazil. It's a live concert."],
+            ["Close", "Homógrafo", "homograph", null, "Verbo: Fechar (/kloʊz/) · Adj.: Perto (/kloʊs/)", "/kloʊz/ vs /kloʊs/", "(clôuz vs clôus)", "Please close the door. My house is close to here.", "Por favor, feche a porta. Minha casa é perto daqui.", "Please close the door. My house is close to here."],
+            ["Tear", "Homógrafo", "homograph", null, "Subst.: Lágrima (/tɪr/) · Verbo: Rasgar (/ter/)", "/tɪr/ vs /ter/", "(tíir vs tér)", "A single tear fell. Don't tear the page.", "Uma única lágrima caiu. Não rasgue a página.", "A single tear fell. Don't tear the page."],
+            ["Bow", "Homógrafo", "homograph", null, "Verbo: Curvar-se (/baʊ/) · Subst.: Laço/Arco (/boʊ/)", "/baʊ/ vs /boʊ/", "(báu vs bôu)", "The actors bow to the audience. She wore a bow in her hair.", "Os atores se curvam para a plateia. Ela usava um laço no cabelo.", "The actors bow to the audience. She wore a bow in her hair."],
+            ["Bank", "Homônimo", "homograph", null, "Banco (financeiro) / Margem (de rio)", "/bæŋk/", "(bénk)", "I went to the bank by the river bank.", "Eu fui ao banco que fica na margem do rio.", "I went to the bank by the river bank."],
+            ["Match", "Homônimo", "homograph", null, "Partida (esporte) / Fósforo / Combinar", "/mætʃ/", "(métch)", "I lit a match to see the end of the match.", "Eu acendi um fósforo para ver o final da partida.", "I lit a match to see the end of the match."],
+            ["Right", "Homônimo", "homograph", null, "Certo (correto) / Direita / Direito", "/raɪt/", "(ráit)", "Turn right, that's the right way.", "Vire à direita, esse é o caminho certo.", "Turn right, that's the right way."],
+            ["Watch", "Homônimo", "homograph", null, "Assistir (verbo) / Relógio de pulso (subst.)", "/wɑːtʃ/", "(uótch)", "I like to watch movies on my new watch.", "Eu gosto de assistir a filmes no meu relógio novo.", "I like to watch movies on my new watch."]
+        ];
+
+        const vocabWords = [
+            ["Meaning", "/ˈmiːnɪŋ/", "(MÍI-nin)", "Significado"],
+            ["Pronunciation", "/prəˌnʌnsiˈeɪʃn/", "(prõ-nân-si-ÊI-shãn)", "Pronúncia"],
+            ["Spelling", "/ˈspelɪŋ/", "(SPÉ-lin)", "Grafia"],
+            ["Context", "/ˈkɑːntekst/", "(CÓN-tekst)", "Contexto"],
+            ["Confusing", "/kənˈfjuːzɪŋ/", "(cãn-FIÚU-zin)", "Confuso"],
+            ["Precise / Accurate", "/prɪˈsaɪs/ · /ˈækjərət/", "(pri-SÁIS / É-kiu-rãt)", "Preciso / Exato", "Precise. Accurate"],
+            ["Misunderstanding", "/ˌmɪsʌndərˈstændɪŋ/", "(mês-ân-dãr-STÉN-din)", "Mal-entendido"],
+            ["Clarification", "/ˌklærəfɪˈkeɪʃn/", "(clé-rã-fĩ-KÊI-shãn)", "Clarificação"],
+            ["Intention / Purpose", "/ɪnˈtenʃn/ · /ˈpɜːrpəs/", "(în-TÉN-shãn / PÃR-pãs)", "Intenção", "Intention. Purpose"],
+            ["Support", "/səˈpɔːrt/", "(sã-PÓRT)", "Apoio"],
+            ["Sensible / Reasonable", "/ˈsensəbl/ · /ˈriːznəbl/", "(SÉN-sã-bõl / RÍI-zã-nã-bõl)", "Sensato", "Sensible. Reasonable"],
+            ["Sensitive", "/ˈsensətɪv/", "(SÉN-sã-têv)", "Sensível"],
+            ["Relatives", "/ˈrelətɪvz/", "(RÉ-lã-têvz)", "Parentes"],
+            ["To achieve / To fulfill", "/tu əˈtʃiːv/ · /tu fʊlˈfɪl/", "(tu ã-TCHÍIV / tu fúl-FÊL)", "Realizar (sonho)", "To achieve. To fulfill"],
+            ["Currently / Nowadays", "/ˈkɜːrəntli/ · /ˈnaʊədeɪz/", "(CÃ-rãnt-li / NÁU-ã-deiz)", "Atualmente", "Currently. Nowadays"],
+            ["Actually / In fact", "/ˈæktʃuəli/ · /ɪn fækt/", "(ÉK-tchu-ã-li / în FÉKT)", "Na verdade", "Actually. In fact"],
+            ["Success", "/səkˈses/", "(sãk-SÉS)", "Sucesso"],
+            ["Exit", "/ˈeksɪt/", "(ÉK-sêt)", "Saída"],
+            ["Prejudice / Bias", "/ˈpredʒədɪs/ · /ˈbaɪəs/", "(PRÉ-djã-dês / BÁI-ãs)", "Preconceito", "Prejudice. Bias"],
+            ["Damage / Harm", "/ˈdæmɪdʒ/ · /hɑːrm/", "(DÉ-mêdj / RÁRM)", "Prejuízo (dano)", "Damage. Harm"],
+            ["Pull", "/pʊl/", "(PÚL)", "Puxar"],
+            ["Push", "/pʊʃ/", "(PÚSH)", "Empurrar"],
+            ["Subtitles", "/ˈsʌbtaɪtlz/", "(SÂB-tai-tõlz)", "Legenda"],
+            ["Legend", "/ˈledʒənd/", "(LÉ-djãnd)", "Lenda"],
+            ["Politics", "/ˈpɑːlətɪks/", "(PÓ-lã-têks)", "Política (governo)"],
+            ["Policy", "/ˈpɑːləsi/", "(PÓ-lã-si)", "Política (regra)"],
+            ["Comprehensive", "/ˌkɑːmprɪˈhensɪv/", "(cóm-pri-RÉN-sêv)", "Compreensivo (abrangente)"],
+            ["Understanding", "/ˌʌndərˈstændɪŋ/", "(ân-dãr-STÉN-din)", "Compreensivo (pessoa)"],
+            ["Last", "/læst/", "(LÉST)", "Último (final)"],
+            ["Latest", "/ˈleɪtɪst/", "(LÊI-têst)", "Mais recente"]
+        ];
+
+        const fullStoryText = `During our meeting, the manager said, I intend to finish this project by Friday. However, my colleague, who is still learning English, thought he said, I pretend to finish. This caused some confusion. Actually, the whole situation was quite funny in hindsight. Later, she asked me to go to the library to get some reference material. I misunderstood and went to the bookstore instead. Of course, they didn't have what I was looking for there. I realized my mistake when I saw their big sign that said Bookstore. They're always so helpful in that shop, though. The manager also mentioned that we should support the new team. He meant we should help and encourage them. But another colleague thought he meant we had to tolerate them, which created a bit of a negative feeling. It took some time to clarify the true meaning. We also discussed the agenda for the next meeting. Someone asked if we could add a new topic. The manager said, I don't object to that. He used the verb object, not the noun object. It's a sensible idea to be careful with these words. Being a sensitive listener helps avoid such problems. Eventually, we cleared up all the misunderstandings.`;
+
+        // =========================================================================
+        // 2. RENDERIZAÇÃO DOS 33 ITENS CONFUSOS E DOS 30 CARDS DE VOCABULÁRIO
+        // =========================================================================
+        function renderConfusingTable() {
+            const tbody = document.getElementById('confusingTableBody');
+            tbody.innerHTML = confusingWordsList.map((item, idx) => {
+                const searchData = `${item[0]} ${item[1]} ${item[3] || ''} ${item[4]} ${item[7]} ${item[8]}`.toLowerCase();
+                const alertHtml = item[3] ? `<div><span class="false-alert-badge">${item[3]}</span></div>` : '';
+                return `
+                <tr class="word-row" data-search="${searchData.replace(/"/g, '&quot;')}">
+                    <td>
+                        <div>
+                            <span class="num-badge">#${idx + 1}</span>
+                            <span class="type-pill ${item[2]}">${item[1]}</span>
+                        </div>
+                        <span class="word-head">${item[0]}</span>
+                        <button class="audio-btn-inline" onclick="playConfusingAudio(${idx})" title="Ouvir exemplo de ${item[0]}">🔊</button>
+                        <div style="margin-top:6px;">
+                            <span class="ipa-symbol">${item[5]}</span>
+                            <span class="character-portuguese-phonetics">${item[6]}</span>
+                        </div>
+                    </td>
+                    <td>
+                        ${alertHtml}
+                        <span class="real-meaning-line">✅ ${item[4]}</span>
+                        <span class="example-quote">
+                            <strong>Ex:</strong> ${item[7]}
+                            <span class="details-translation">${item[8]}</span>
+                        </span>
+                    </td>
+                </tr>`;
+            }).join('');
         }
 
-        loadVoices();
+        function renderVocabGrid() {
+            const grid = document.getElementById('vocabGrid');
+            grid.innerHTML = vocabWords.map((v, idx) => {
+                const searchData = `${v[0]} ${v[3]}`.toLowerCase();
+                return `
+                <div class="vocab-item" data-search="${searchData.replace(/"/g, '&quot;')}">
+                    <div class="vocab-text">
+                        <span class="vocab-en">${v[0]}</span>
+                        <span class="vocab-ipa">${v[1]}</span>
+                        <span class="vocab-phon">${v[2]}</span>
+                        <span class="vocab-pt">${v[3]}</span>
+                    </div>
+                    <button class="audio-btn-round" onclick="playVocabAudio(${idx})" title="Ouvir ${v[0]}">🔊</button>
+                </div>`;
+            }).join('');
+        }
 
-        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        function filterConfusingWords() {
+            const q = document.getElementById('wordSearch').value.toLowerCase();
+            document.querySelectorAll('.word-row').forEach(row => {
+                row.style.display = row.getAttribute('data-search').includes(q) ? '' : 'none';
+            });
+            syncSvgSize();
+        }
+
+        function filterVocab() {
+            const q = document.getElementById('vocabSearch').value.toLowerCase();
+            document.querySelectorAll('.vocab-item').forEach(card => {
+                card.style.display = card.getAttribute('data-search').includes(q) ? 'flex' : 'none';
+            });
+            syncSvgSize();
+        }
+
+        // =========================================================================
+        // 3. SISTEMA AVANÇADO DE DESENHO, FORMAS, CARIMBOS E TRAVA REAL DE TELA
+        // =========================================================================
+        const STORAGE_PREFIX = 'inglesipa_aula38_';
+        const DRAWINGS_KEY = 'drawings_v2';
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const drawLayer = document.getElementById('drawLayer');
+        const lessonBook = document.getElementById('lessonBook');
+
+        let penDockOpen = false;
+        let currentTool = 'pen'; // pen | highlighter | rect | ellipse | arrow | stamp-question | stamp-x | stamp-check | eraser
+        let currentColor = '#e11d48';
+        let currentPenSize = 4;
+        let strokesHidden = false;
+        let strokes = [];
+        let isDrawing = false;
+        let isErasing = false;
+        let activeStroke = null;
+        let activeEl = null;
+
+        // BLOQUEIO TOTAL DE ROLAGEM NO CELULAR / TABLET / DESKTOP QUANDO A CANETA ESTIVER ATIVA
+        function preventTouchScroll(e) {
+            if (!penDockOpen) return;
+            if (e.target && (e.target.closest('#penDock') || e.target.closest('#penFab'))) {
+                return;
+            }
+            e.preventDefault();
+        }
+
+        function preventWheelScroll(e) {
+            if (!penDockOpen) return;
+            e.preventDefault();
+        }
+
+        document.addEventListener('touchmove', preventTouchScroll, { passive: false });
+        document.addEventListener('wheel', preventWheelScroll, { passive: false });
+
+        // Atalho seguro no teclado (apenas ESC para destravar a tela sem conflitar com letras)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && penDockOpen) {
+                closePenDock();
+                showToast('🔓 Tela destravada para leitura e rolagem!');
+            }
+        });
+
+        function syncSvgSize() {
+            if (!lessonBook || !drawLayer) return;
+            const w = lessonBook.clientWidth;
+            const h = lessonBook.scrollHeight;
+            drawLayer.setAttribute('width', w);
+            drawLayer.setAttribute('height', h);
+            drawLayer.style.height = h + 'px';
+        }
+
+        function buildSmoothPath(points) {
+            if (!points || points.length === 0) return '';
+            if (points.length === 1) {
+                const [x, y] = points[0];
+                return `M ${x} ${y} L ${x + 0.1} ${y + 0.1}`;
+            }
+            let d = `M ${points[0][0].toFixed(1)} ${points[0][1].toFixed(1)}`;
+            for (let i = 1; i < points.length - 1; i++) {
+                const midX = ((points[i][0] + points[i + 1][0]) / 2).toFixed(1);
+                const midY = ((points[i][1] + points[i + 1][1]) / 2).toFixed(1);
+                d += ` Q ${points[i][0].toFixed(1)} ${points[i][1].toFixed(1)}, ${midX} ${midY}`;
+            }
+            const last = points[points.length - 1];
+            d += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+            return d;
+        }
+
+        function createSvgElementForStroke(s) {
+            // 1. CANETA LIVRE OU MARCA-TEXTO
+            if (s.tool === 'pen' || s.tool === 'highlighter') {
+                const path = document.createElementNS(svgNS, 'path');
+                path.setAttribute('d', buildSmoothPath(s.points));
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke', s.color);
+                path.setAttribute('stroke-linecap', 'round');
+                path.setAttribute('stroke-linejoin', 'round');
+                if (s.tool === 'highlighter') {
+                    path.setAttribute('stroke-width', s.width * 4.5);
+                    path.setAttribute('stroke-opacity', '0.36');
+                    path.classList.add('stroke-highlighter');
+                } else {
+                    path.setAttribute('stroke-width', s.width);
+                    path.setAttribute('stroke-opacity', '0.94');
+                }
+                return path;
+            }
+
+            // 2. RETÂNGULO PRONTO
+            if (s.tool === 'rect') {
+                const rect = document.createElementNS(svgNS, 'rect');
+                const x = Math.min(s.x1, s.x2);
+                const y = Math.min(s.y1, s.y2);
+                const w = Math.abs(s.x2 - s.x1);
+                const h = Math.abs(s.y2 - s.y1);
+                rect.setAttribute('x', x.toFixed(1));
+                rect.setAttribute('y', y.toFixed(1));
+                rect.setAttribute('width', w.toFixed(1));
+                rect.setAttribute('height', h.toFixed(1));
+                rect.setAttribute('rx', '4');
+                rect.setAttribute('fill', 'none');
+                rect.setAttribute('stroke', s.color);
+                rect.setAttribute('stroke-width', Math.max(2, s.width * 0.78));
+                rect.setAttribute('stroke-opacity', '0.94');
+                return rect;
+            }
+
+            // 3. CÍRCULO / OVAL PRONTO
+            if (s.tool === 'ellipse') {
+                const el = document.createElementNS(svgNS, 'ellipse');
+                const cx = (s.x1 + s.x2) / 2;
+                const cy = (s.y1 + s.y2) / 2;
+                const rx = Math.abs(s.x2 - s.x1) / 2;
+                const ry = Math.abs(s.y2 - s.y1) / 2;
+                el.setAttribute('cx', cx.toFixed(1));
+                el.setAttribute('cy', cy.toFixed(1));
+                el.setAttribute('rx', rx.toFixed(1));
+                el.setAttribute('ry', ry.toFixed(1));
+                el.setAttribute('fill', 'none');
+                el.setAttribute('stroke', s.color);
+                el.setAttribute('stroke-width', Math.max(2, s.width * 0.78));
+                el.setAttribute('stroke-opacity', '0.94');
+                return el;
+            }
+
+            // 4. SETA FINA
+            if (s.tool === 'arrow') {
+                const g = document.createElementNS(svgNS, 'g');
+                const strokeW = Math.max(2, s.width * 0.65);
+
+                const line = document.createElementNS(svgNS, 'line');
+                line.setAttribute('x1', s.x1.toFixed(1));
+                line.setAttribute('y1', s.y1.toFixed(1));
+                line.setAttribute('x2', s.x2.toFixed(1));
+                line.setAttribute('y2', s.y2.toFixed(1));
+                line.setAttribute('stroke', s.color);
+                line.setAttribute('stroke-width', strokeW);
+                line.setAttribute('stroke-linecap', 'round');
+                g.appendChild(line);
+
+                const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
+                const headLen = 10 + s.width * 1.3;
+                const spread = Math.PI / 6.5;
+
+                const hx1 = s.x2 - headLen * Math.cos(angle - spread);
+                const hy1 = s.y2 - headLen * Math.sin(angle - spread);
+                const hx2 = s.x2 - headLen * Math.cos(angle + spread);
+                const hy2 = s.y2 - headLen * Math.sin(angle + spread);
+
+                const head = document.createElementNS(svgNS, 'path');
+                head.setAttribute('d', `M ${hx1.toFixed(1)} ${hy1.toFixed(1)} L ${s.x2.toFixed(1)} ${s.y2.toFixed(1)} L ${hx2.toFixed(1)} ${hy2.toFixed(1)}`);
+                head.setAttribute('fill', 'none');
+                head.setAttribute('stroke', s.color);
+                head.setAttribute('stroke-width', strokeW);
+                head.setAttribute('stroke-linecap', 'round');
+                head.setAttribute('stroke-linejoin', 'round');
+                g.appendChild(head);
+                return g;
+            }
+
+            // 5. CARIMBOS PRONTOS (INTERROGAÇÃO ?, X, CHECKMARK ✓)
+            if (s.tool === 'stamp-question' || s.tool === 'stamp-x' || s.tool === 'stamp-check') {
+                const g = document.createElementNS(svgNS, 'g');
+                const cx = s.x;
+                const cy = s.y;
+                const sz = s.size || 24;
+                const sw = Math.max(2.6, s.width * 0.85);
+
+                if (s.tool === 'stamp-check') {
+                    const p = document.createElementNS(svgNS, 'path');
+                    p.setAttribute('d', `M ${(cx - 0.55 * sz).toFixed(1)} ${(cy + 0.04 * sz).toFixed(1)} L ${(cx - 0.14 * sz).toFixed(1)} ${(cy + 0.45 * sz).toFixed(1)} L ${(cx + 0.58 * sz).toFixed(1)} ${(cy - 0.45 * sz).toFixed(1)}`);
+                    p.setAttribute('fill', 'none');
+                    p.setAttribute('stroke', s.color);
+                    p.setAttribute('stroke-width', sw);
+                    p.setAttribute('stroke-linecap', 'round');
+                    p.setAttribute('stroke-linejoin', 'round');
+                    g.appendChild(p);
+                } else if (s.tool === 'stamp-x') {
+                    const p = document.createElementNS(svgNS, 'path');
+                    p.setAttribute('d', `M ${(cx - 0.44 * sz).toFixed(1)} ${(cy - 0.44 * sz).toFixed(1)} L ${(cx + 0.44 * sz).toFixed(1)} ${(cy + 0.44 * sz).toFixed(1)} M ${(cx + 0.44 * sz).toFixed(1)} ${(cy - 0.44 * sz).toFixed(1)} L ${(cx - 0.44 * sz).toFixed(1)} ${(cy + 0.44 * sz).toFixed(1)}`);
+                    p.setAttribute('fill', 'none');
+                    p.setAttribute('stroke', s.color);
+                    p.setAttribute('stroke-width', sw);
+                    p.setAttribute('stroke-linecap', 'round');
+                    g.appendChild(p);
+                } else if (s.tool === 'stamp-question') {
+                    const curve = document.createElementNS(svgNS, 'path');
+                    curve.setAttribute('d', `M ${(cx - 0.28 * sz).toFixed(1)} ${(cy - 0.24 * sz).toFixed(1)} C ${(cx - 0.28 * sz).toFixed(1)} ${(cy - 0.62 * sz).toFixed(1)}, ${(cx + 0.34 * sz).toFixed(1)} ${(cy - 0.62 * sz).toFixed(1)}, ${(cx + 0.34 * sz).toFixed(1)} ${(cy - 0.24 * sz).toFixed(1)} C ${(cx + 0.34 * sz).toFixed(1)} ${(cy - 0.02 * sz).toFixed(1)}, ${cx.toFixed(1)} ${(cy + 0.02 * sz).toFixed(1)}, ${cx.toFixed(1)} ${(cy + 0.2 * sz).toFixed(1)}`);
+                    curve.setAttribute('fill', 'none');
+                    curve.setAttribute('stroke', s.color);
+                    curve.setAttribute('stroke-width', sw);
+                    curve.setAttribute('stroke-linecap', 'round');
+                    g.appendChild(curve);
+
+                    const dot = document.createElementNS(svgNS, 'circle');
+                    dot.setAttribute('cx', cx.toFixed(1));
+                    dot.setAttribute('cy', (cy + 0.46 * sz).toFixed(1));
+                    dot.setAttribute('r', Math.max(2, sw * 0.62).toFixed(1));
+                    dot.setAttribute('fill', s.color);
+                    g.appendChild(dot);
+                }
+                return g;
+            }
+            return null;
+        }
+
+        function renderAllStrokes() {
+            drawLayer.innerHTML = '';
+            strokes.forEach(s => {
+                const el = createSvgElementForStroke(s);
+                if (el) drawLayer.appendChild(el);
+            });
+            updateNotesSummary();
+        }
+
+        function saveStrokes() {
+            try {
+                const compact = strokes.map(s => {
+                    if (s.tool === 'pen' || s.tool === 'highlighter') {
+                        return {
+                            id: s.id, tool: s.tool, color: s.color, width: s.width,
+                            points: s.points.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10])
+                        };
+                    }
+                    if (s.tool === 'rect' || s.tool === 'ellipse' || s.tool === 'arrow') {
+                        return {
+                            id: s.id, tool: s.tool, color: s.color, width: s.width,
+                            x1: Math.round(s.x1 * 10) / 10, y1: Math.round(s.y1 * 10) / 10,
+                            x2: Math.round(s.x2 * 10) / 10, y2: Math.round(s.y2 * 10) / 10
+                        };
+                    }
+                    return {
+                        id: s.id, tool: s.tool, color: s.color, width: s.width,
+                        x: Math.round(s.x * 10) / 10, y: Math.round(s.y * 10) / 10, size: s.size
+                    };
+                });
+                window.localStorage.setItem(STORAGE_PREFIX + DRAWINGS_KEY, JSON.stringify(compact));
+            } catch (e) {
+                console.warn('Não foi possível salvar os desenhos no localStorage:', e);
+            }
+            updateNotesSummary();
+        }
+
+        function loadStrokes() {
+            try {
+                const raw = window.localStorage.getItem(STORAGE_PREFIX + DRAWINGS_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        strokes = parsed;
+                        renderAllStrokes();
+                    }
+                }
+            } catch (e) {
+                strokes = [];
+            }
+        }
+
+        function getRelativePoint(e) {
+            const rect = lessonBook.getBoundingClientRect();
+            return [e.clientX - rect.left, e.clientY - rect.top];
+        }
+
+        function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+            let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        }
+
+        function isPointHittingStroke(x, y, s) {
+            const tol = 18;
+            if (s.tool === 'pen' || s.tool === 'highlighter') {
+                const r = s.tool === 'highlighter' ? Math.max(tol, s.width * 2.5) : tol;
+                for (let i = 0; i < s.points.length; i++) {
+                    if (Math.hypot(s.points[i][0] - x, s.points[i][1] - y) <= r) return true;
+                }
+                return false;
+            }
+            if (s.tool === 'rect') {
+                const minX = Math.min(s.x1, s.x2), maxX = Math.max(s.x1, s.x2);
+                const minY = Math.min(s.y1, s.y2), maxY = Math.max(s.y1, s.y2);
+                return (
+                    pointToSegmentDist(x, y, minX, minY, maxX, minY) <= tol ||
+                    pointToSegmentDist(x, y, maxX, minY, maxX, maxY) <= tol ||
+                    pointToSegmentDist(x, y, maxX, maxY, minX, maxY) <= tol ||
+                    pointToSegmentDist(x, y, minX, maxY, minX, minY) <= tol
+                );
+            }
+            if (s.tool === 'ellipse') {
+                const cx = (s.x1 + s.x2) / 2, cy = (s.y1 + s.y2) / 2;
+                const rx = Math.max(4, Math.abs(s.x2 - s.x1) / 2);
+                const ry = Math.max(4, Math.abs(s.y2 - s.y1) / 2);
+                for (let a = 0; a < 36; a++) {
+                    const rad = (a / 36) * Math.PI * 2;
+                    const ex = cx + rx * Math.cos(rad);
+                    const ey = cy + ry * Math.sin(rad);
+                    if (Math.hypot(ex - x, ey - y) <= tol) return true;
+                }
+                return false;
+            }
+            if (s.tool === 'arrow') {
+                return pointToSegmentDist(x, y, s.x1, s.y1, s.x2, s.y2) <= tol;
+            }
+            if (s.tool.startsWith('stamp-')) {
+                const hitR = Math.max(22, (s.size || 24) * 0.85);
+                return Math.hypot(s.x - x, s.y - y) <= hitR;
+            }
+            return false;
+        }
+
+        function eraseAtPoint(x, y) {
+            const beforeLen = strokes.length;
+            strokes = strokes.filter(s => !isPointHittingStroke(x, y, s));
+            if (strokes.length !== beforeLen) {
+                renderAllStrokes();
+                saveStrokes();
+            }
+        }
+
+        drawLayer.addEventListener('pointerdown', (e) => {
+            if (!penDockOpen) return;
+            if (strokesHidden) toggleDrawingsVisibility();
+            e.preventDefault();
+            try { drawLayer.setPointerCapture(e.pointerId); } catch (err) {}
+            const [x, y] = getRelativePoint(e);
+
+            if (currentTool === 'eraser') {
+                isErasing = true;
+                eraseAtPoint(x, y);
+                return;
+            }
+
+            if (currentTool.startsWith('stamp-')) {
+                const stampSize = currentPenSize <= 2.5 ? 18 : (currentPenSize <= 4 ? 26 : 36);
+                const stamp = {
+                    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                    tool: currentTool,
+                    color: currentColor,
+                    width: currentPenSize,
+                    x, y,
+                    size: stampSize
+                };
+                strokes.push(stamp);
+                const el = createSvgElementForStroke(stamp);
+                if (el) drawLayer.appendChild(el);
+                saveStrokes();
+                return;
+            }
+
+            isDrawing = true;
+            const newId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+            if (currentTool === 'pen' || currentTool === 'highlighter') {
+                activeStroke = {
+                    id: newId,
+                    tool: currentTool,
+                    color: currentColor,
+                    width: currentPenSize,
+                    points: [[x, y]]
+                };
+            } else {
+                activeStroke = {
+                    id: newId,
+                    tool: currentTool,
+                    color: currentColor,
+                    width: currentPenSize,
+                    x1: x, y1: y,
+                    x2: x, y2: y
+                };
+            }
+
+            activeEl = createSvgElementForStroke(activeStroke);
+            if (activeEl) drawLayer.appendChild(activeEl);
+        });
+
+        drawLayer.addEventListener('pointermove', (e) => {
+            if (!penDockOpen) return;
+            const [x, y] = getRelativePoint(e);
+
+            if (isErasing && currentTool === 'eraser') {
+                e.preventDefault();
+                eraseAtPoint(x, y);
+                return;
+            }
+
+            if (!isDrawing || !activeStroke || !activeEl) return;
+            e.preventDefault();
+
+            if (activeStroke.tool === 'pen' || activeStroke.tool === 'highlighter') {
+                const pts = activeStroke.points;
+                const prev = pts[pts.length - 1];
+                if ((x - prev[0]) ** 2 + (y - prev[1]) ** 2 >= 9) {
+                    pts.push([x, y]);
+                    activeEl.setAttribute('d', buildSmoothPath(pts));
+                }
+            } else {
+                activeStroke.x2 = x;
+                activeStroke.y2 = y;
+                const updatedEl = createSvgElementForStroke(activeStroke);
+                if (updatedEl) {
+                    drawLayer.replaceChild(updatedEl, activeEl);
+                    activeEl = updatedEl;
+                }
+            }
+        });
+
+        function finishPointerAction() {
+            if (isErasing) {
+                isErasing = false;
+                return;
+            }
+            if (!isDrawing || !activeStroke) return;
+            isDrawing = false;
+
+            if (activeStroke.tool === 'rect' || activeStroke.tool === 'ellipse' || activeStroke.tool === 'arrow') {
+                const dist = Math.hypot(activeStroke.x2 - activeStroke.x1, activeStroke.y2 - activeStroke.y1);
+                if (dist < 6) {
+                    if (activeEl && activeEl.parentNode) activeEl.parentNode.removeChild(activeEl);
+                    activeStroke = null;
+                    activeEl = null;
+                    return;
+                }
+            }
+
+            strokes.push(activeStroke);
+            activeStroke = null;
+            activeEl = null;
+            saveStrokes();
+        }
+
+        drawLayer.addEventListener('pointerup', finishPointerAction);
+        drawLayer.addEventListener('pointercancel', finishPointerAction);
+
+        function togglePenMode() {
+            if (penDockOpen) {
+                closePenDock();
+            } else {
+                openPenDock('pen');
+            }
+        }
+
+        function openPenDock(initialTool) {
+            syncSvgSize();
+            penDockOpen = true;
+            document.documentElement.classList.add('drawing-locked');
+            document.body.classList.add('drawing-locked');
+            document.getElementById('penDock').classList.add('open');
+
+            const fab = document.getElementById('penFab');
+            fab.classList.add('is-locked-mode');
+            fab.innerHTML = '🔓 Destravar Tela';
+
+            setDrawTool(initialTool || 'pen');
+            if (initialTool === 'highlighter') {
+                const yellowSwatch = document.querySelector('.color-swatch[data-color="#facc15"]');
+                if (yellowSwatch) setDrawColor('#facc15', yellowSwatch);
+            }
+        }
+
+        function closePenDock() {
+            penDockOpen = false;
+            isDrawing = false;
+            isErasing = false;
+            document.documentElement.classList.remove('drawing-locked');
+            document.body.classList.remove('drawing-locked');
+            drawLayer.classList.remove('active-pen', 'active-stamp', 'active-eraser');
+            document.getElementById('penDock').classList.remove('open');
+
+            const fab = document.getElementById('penFab');
+            fab.classList.remove('is-locked-mode');
+            fab.innerHTML = '✏️ Caneta / Formas';
+
+            hideClearDrawConfirm();
+        }
+
+        function setDrawTool(tool) {
+            currentTool = tool;
+            const allToolIds = ['pen', 'highlighter', 'rect', 'ellipse', 'arrow', 'stamp-question', 'stamp-x', 'stamp-check', 'eraser'];
+            allToolIds.forEach(id => {
+                const b = document.getElementById('tool-' + id);
+                if (b) b.className = 'dock-btn';
+            });
+
+            drawLayer.classList.remove('active-pen', 'active-stamp', 'active-eraser');
+            const banner = document.getElementById('penModeBanner');
+            const activeBtn = document.getElementById('tool-' + tool);
+
+            if (tool === 'pen') {
+                if (activeBtn) activeBtn.classList.add('active');
+                drawLayer.classList.add('active-pen');
+                banner.textContent = '🔒 Tela TRAVADA (Caneta) — Escreva ou sublinhe livremente sem a tela rolar! Toque em "🔓 Destravar Tela" para rolar.';
+            } else if (tool === 'highlighter') {
+                if (activeBtn) activeBtn.classList.add('active-hl');
+                drawLayer.classList.add('active-pen');
+                banner.textContent = '🔒 Tela TRAVADA (Marca-texto) — Arraste sobre palavras ou regras para destacar sem cobrir o texto.';
+            } else if (tool === 'rect' || tool === 'ellipse' || tool === 'arrow') {
+                if (activeBtn) activeBtn.classList.add('active-shape');
+                drawLayer.classList.add('active-pen');
+                const labelMap = {
+                    rect: 'Retângulo — Toque e arraste para enquadrar uma regra ou frase.',
+                    ellipse: 'Círculo / Oval — Toque e arraste para circular qualquer palavra.',
+                    arrow: 'Seta Fina — Arraste do ponto de origem até a palavra que você quer apontar!'
+                };
+                banner.textContent = '🔒 Tela TRAVADA (' + labelMap[tool] + ')';
+            } else if (tool.startsWith('stamp-')) {
+                if (activeBtn) activeBtn.classList.add('active-stamp');
+                drawLayer.classList.add('active-stamp');
+                const stampNames = {
+                    'stamp-question': 'Interrogação (?)',
+                    'stamp-x': 'Símbolo X (✖️)',
+                    'stamp-check': 'Checkmark Correto (✔️)'
+                };
+                banner.textContent = '🔒 Tela TRAVADA (Carimbo ' + stampNames[tool] + ') — Basta dar 1 toque onde quiser carimbar (mude Fina/Média/Grossa para alterar o tamanho).';
+            } else {
+                if (activeBtn) activeBtn.classList.add('active-er');
+                drawLayer.classList.add('active-eraser');
+                banner.textContent = '🔒 Tela TRAVADA (Borracha) — Toque ou arraste sobre qualquer traço, forma ou carimbo para apagar.';
+            }
+        }
+
+        function setDrawColor(hex, btnEl) {
+            currentColor = hex;
+            document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+            if (btnEl) btnEl.classList.add('selected');
+            if (currentTool === 'eraser') setDrawTool('pen');
+        }
+
+        function setPenSize(size, btnEl) {
+            currentPenSize = size;
+            document.querySelectorAll('.size-pill').forEach(p => p.classList.remove('selected'));
+            if (btnEl) btnEl.classList.add('selected');
+        }
+
+        function undoLastStroke() {
+            if (strokes.length === 0) {
+                showToast('Não há nenhuma marcação para desfazer.');
+                return;
+            }
+            strokes.pop();
+            renderAllStrokes();
+            saveStrokes();
+        }
+
+        function toggleDrawingsVisibility() {
+            strokesHidden = !strokesHidden;
+            drawLayer.classList.toggle('hidden-strokes', strokesHidden);
+            const btn = document.getElementById('toggleVisBtn');
+            btn.textContent = strokesHidden ? '👁️ Mostrar' : '👁️ Ocultar';
+        }
+
+        function showClearDrawConfirm() {
+            document.getElementById('clearDrawConfirm').classList.add('show');
+        }
+        function hideClearDrawConfirm() {
+            document.getElementById('clearDrawConfirm').classList.remove('show');
+        }
+        function confirmClearDrawings() {
+            strokes = [];
+            renderAllStrokes();
+            saveStrokes();
+            hideClearDrawConfirm();
+            showToast('🧹 Todas as marcações, formas e carimbos da Aula 38 foram apagados.');
+        }
+
+        // =========================================================================
+        // 4. SISTEMA DE OBSERVAÇÕES AUTO-SALVAS (LOCALSTORAGE + FALLBACK COOKIES)
+        // =========================================================================
+        const saveTimers = {};
+
+        function saveValue(key, val) {
+            const fullKey = STORAGE_PREFIX + key;
+            try {
+                window.localStorage.setItem(fullKey, val);
+            } catch (e) {
+                try {
+                    const encoded = encodeURIComponent(val.slice(0, 1500));
+                    document.cookie = `${fullKey}=${encoded}; max-age=31536000; path=/; SameSite=Lax`;
+                } catch (err) {
+                    console.warn('Armazenamento indisponível:', err);
+                }
+            }
+        }
+
+        function loadValue(key) {
+            const fullKey = STORAGE_PREFIX + key;
+            try {
+                const stored = window.localStorage.getItem(fullKey);
+                if (stored !== null) return stored;
+            } catch (e) {}
+            try {
+                const match = document.cookie.match(new RegExp('(?:^|; )' + fullKey.replace(/[.$?*|{}()[\]\\/+^]/g, '\\$&') + '=([^;]*)'));
+                return match ? decodeURIComponent(match[1]) : '';
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function deleteValue(key) {
+            const fullKey = STORAGE_PREFIX + key;
+            try { window.localStorage.removeItem(fullKey); } catch (e) {}
+            try { document.cookie = `${fullKey}=; max-age=0; path=/; SameSite=Lax`; } catch (e) {}
+        }
+
+        function syncNoteMirror(textarea) {
+            const id = textarea.id;
+            const mirror = document.getElementById('mirror_' + id);
+            const wrapper = document.querySelector(`[data-obs-wrapper="${id}"]`);
+            const text = textarea.value.trim();
+
+            if (mirror) mirror.textContent = textarea.value;
+            if (wrapper) {
+                if (text.length > 0) {
+                    wrapper.classList.add('has-note');
+                    wrapper.classList.remove('empty-note');
+                } else {
+                    wrapper.classList.remove('has-note');
+                    wrapper.classList.add('empty-note');
+                }
+            }
+        }
+
+        function updateNotesSummary() {
+            const textareas = document.querySelectorAll('.obs-textarea');
+            let filled = 0;
+            textareas.forEach(ta => {
+                if (ta.value.trim().length > 0) filled++;
+            });
+            const el = document.getElementById('notesSummary');
+            if (el) {
+                el.textContent = `Salvo automaticamente (${filled}/${textareas.length} observações · ${strokes.length} marcações)`;
+            }
+        }
+
+        function initPersistentFields() {
+            document.querySelectorAll('.obs-textarea').forEach(ta => {
+                const saved = loadValue(ta.id);
+                if (saved) ta.value = saved;
+                syncNoteMirror(ta);
+
+                ta.addEventListener('input', () => {
+                    saveValue(ta.id, ta.value);
+                    syncNoteMirror(ta);
+                    updateNotesSummary();
+                    syncSvgSize();
+
+                    const badge = document.getElementById('badge_' + ta.id);
+                    if (badge) {
+                        badge.classList.add('visible');
+                        clearTimeout(saveTimers[ta.id]);
+                        saveTimers[ta.id] = setTimeout(() => {
+                            badge.classList.remove('visible');
+                        }, 1800);
+                    }
+                });
+            });
+
+            document.querySelectorAll('.exercise-input').forEach(inp => {
+                const saved = loadValue(inp.id);
+                if (saved) inp.value = saved;
+                inp.addEventListener('input', () => saveValue(inp.id, inp.value));
+            });
+
+            loadStrokes();
+            updateNotesSummary();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('statusToast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        function printWithNotes() {
+            closePenDock();
+            document.querySelectorAll('.obs-textarea').forEach(syncNoteMirror);
+            syncSvgSize();
+            window.print();
+        }
+
+        function exportNotesTxt() {
+            const lines = [];
+            lines.push('=====================================================');
+            lines.push('MÉTODO IPA - MINHAS ANOTAÇÕES DA AULA 38');
+            lines.push('Tema: Desvendando Palavras Parecidas e Falsos Amigos');
+            lines.push('=====================================================\n');
+
+            let hasAny = false;
+            document.querySelectorAll('.obs-textarea').forEach(ta => {
+                const val = ta.value.trim();
+                if (val) {
+                    hasAny = true;
+                    const secName = ta.getAttribute('data-section-name') || ta.id;
+                    lines.push(`--- ${secName} ---`);
+                    lines.push(val + '\n');
+                }
+            });
+
+            if (!hasAny) {
+                showToast('Você ainda não escreveu nenhuma observação para exportar.');
+                return;
+            }
+
+            const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'minhas_observacoes_aula38.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('✅ Arquivo "minhas_observacoes_aula38.txt" baixado com sucesso!');
+        }
+
+        function showClearConfirm() {
+            document.getElementById('clearConfirmBox').classList.add('show');
+        }
+        function hideClearConfirm() {
+            document.getElementById('clearConfirmBox').classList.remove('show');
+        }
+
+        function confirmClearAll() {
+            document.querySelectorAll('.obs-textarea').forEach(ta => {
+                ta.value = '';
+                deleteValue(ta.id);
+                syncNoteMirror(ta);
+            });
+            document.querySelectorAll('.exercise-input').forEach(inp => {
+                inp.value = '';
+                deleteValue(inp.id);
+            });
+            strokes = [];
+            renderAllStrokes();
+            saveStrokes();
+            updateNotesSummary();
+            hideClearConfirm();
+            showToast('🗑️ Todas as observações, respostas e marcações da Aula 38 foram limpas.');
+        }
+
+        // =========================================================================
+        // 5. QUIZ INTERATIVO
+        // =========================================================================
+        function checkQuiz(button, isCorrect, qId, explanation) {
+            const parent = button.parentElement;
+            const buttons = parent.querySelectorAll('.quiz-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+            const feedback = document.getElementById('feedback-' + qId);
+            feedback.style.display = 'block';
+
+            if (isCorrect) {
+                button.classList.add('correct');
+                feedback.innerHTML = '✅ ' + explanation;
+                feedback.style.background = '#dcfce7';
+                feedback.style.color = '#14532d';
+            } else {
+                button.classList.add('incorrect');
+                buttons.forEach(btn => {
+                    if (btn.getAttribute('onclick').includes('true')) {
+                        btn.classList.add('correct');
+                    }
+                });
+                feedback.innerHTML = '❌ ' + explanation;
+                feedback.style.background = '#fee2e2';
+                feedback.style.color = '#7f1d1d';
+            }
+            syncSvgSize();
+        }
+
+        // =========================================================================
+        // 6. SINTETIZADOR DE VOZ NATIVO (WEB SPEECH API)
+        // =========================================================================
+        let voices = [];
+        let isStoryPlaying = false;
+
+        function loadVoices() {
+            if ('speechSynthesis' in window) {
+                voices = window.speechSynthesis.getVoices();
+            }
+        }
+        loadVoices();
+        if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
             window.speechSynthesis.onvoiceschanged = loadVoices;
         }
 
-        function playAudio(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
+        function getBestVoice() {
+            if (voices.length === 0) loadVoices();
+            return voices.find(v => /^en(-|_)/i.test(v.lang) && /Google|Premium|Samantha|Microsoft|Natural/i.test(v.name))
+                || voices.find(v => v.lang === 'en-US')
+                || voices.find(v => v.lang.startsWith('en'));
+        }
 
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'en-US'; // Define idioma base
-                utterance.rate = 0.85; // Velocidade um pouco mais lenta para aprendizado
-
-                if (voices.length === 0) voices = window.speechSynthesis.getVoices();
-
-                // Estratégia de seleção de voz para evitar "sotaque do sistema"
-                // 1. Tenta voz específica "Google US English" (Android) ou "Samantha" (iOS) ou "Premium"
-                // 2. Tenta qualquer voz 'en-US' que não seja localService (geralmente melhores)
-                // 3. Tenta qualquer voz 'en-US'
-                // 4. Tenta qualquer voz que comece com 'en'
-                
-                let targetVoice = voices.find(voice => 
-                    (voice.name.includes('Google') && voice.lang === 'en-US') || 
-                    (voice.name.includes('Premium') && voice.lang === 'en-US') || 
-                    (voice.name.includes('Samantha') && voice.lang === 'en-US')
-                );
-
-                if (!targetVoice) {
-                    targetVoice = voices.find(voice => voice.lang === 'en-US' && !voice.localService);
-                }
-
-                if (!targetVoice) {
-                    targetVoice = voices.find(voice => voice.lang === 'en-US');
-                }
-
-                if (!targetVoice) {
-                    targetVoice = voices.find(voice => voice.lang.startsWith('en'));
-                }
-
-                if (targetVoice) {
-                    utterance.voice = targetVoice;
-                    // Força o idioma da voz encontrada para garantir
-                    utterance.lang = targetVoice.lang; 
-                }
-
-                window.speechSynthesis.speak(utterance);
-            } else {
-                alert("Desculpe, seu navegador não suporta a reprodução de áudio.");
+        function resetStoryButton() {
+            isStoryPlaying = false;
+            const btn = document.getElementById('storyAudioBtn');
+            if (btn) {
+                btn.textContent = '🔊 Ouvir Texto Completo';
+                btn.classList.remove('stop');
             }
+        }
+
+        function playAudio(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('⚠️ Seu navegador não oferece leitura de áudio nativa. Use Chrome, Safari ou Edge.');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            resetStoryButton();
+
+            const u = new SpeechSynthesisUtterance(text);
+            u.rate = 0.86;
+            u.pitch = 1;
+            const target = getBestVoice();
+            if (target) {
+                u.voice = target;
+                u.lang = target.lang;
+            } else {
+                u.lang = 'en-US';
+            }
+            window.speechSynthesis.speak(u);
+        }
+
+        function playConfusingAudio(idx) {
+            const item = confusingWordsList[idx];
+            playAudio(item[9] || item[7]);
+        }
+
+        function playVocabAudio(idx) {
+            const item = vocabWords[idx];
+            const audioText = item[4] ? item[4] : item[0];
+            playAudio(audioText);
+        }
+
+        function toggleStoryAudio() {
+            if (!('speechSynthesis' in window)) {
+                showToast('⚠️ Seu navegador não oferece leitura de áudio nativa. Use Chrome, Safari ou Edge.');
+                return;
+            }
+            if (isStoryPlaying) {
+                window.speechSynthesis.cancel();
+                resetStoryButton();
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+            isStoryPlaying = true;
+            const btn = document.getElementById('storyAudioBtn');
+            btn.textContent = '⏹ Parar Leitura do Texto';
+            btn.classList.add('stop');
+
+            const u = new SpeechSynthesisUtterance(fullStoryText);
+            u.rate = 0.85;
+            u.pitch = 1;
+            const target = getBestVoice();
+            if (target) {
+                u.voice = target;
+                u.lang = target.lang;
+            } else {
+                u.lang = 'en-US';
+            }
+            u.onend = resetStoryButton;
+            u.onerror = resetStoryButton;
+            window.speechSynthesis.speak(u);
+        }
+
+        // INICIALIZAÇÃO E MONITORAMENTO DE TAMANHO DO LIVRO PARA A CAMADA SVG
+        renderConfusingTable();
+        renderVocabGrid();
+        initPersistentFields();
+        syncSvgSize();
+
+        window.addEventListener('resize', syncSvgSize);
+        if ('ResizeObserver' in window) {
+            const ro = new ResizeObserver(() => syncSvgSize());
+            ro.observe(lessonBook);
         }
     </script>
 </body>
